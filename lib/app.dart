@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/audio/app_audio.dart';
 import 'core/state/app_data.dart';
+import 'core/theme/khatty_theme.dart';
 import 'features/home/start_gate.dart';
 
 /// The device's speech and sound effects, shared by the whole app.
@@ -16,43 +17,14 @@ final appAudioProvider = Provider<DeviceAudio>((ref) {
 class DysgraphiaApp extends StatelessWidget {
   const DysgraphiaApp({super.key});
 
-  /// Friendly and easy to read on a tablet: light by default, a soft teal
-  /// palette, round cards and big buttons.
-  static ThemeData theme(Brightness b) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF14A38B),
-      brightness: b,
-    );
-    return ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      cardTheme: CardThemeData(
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 52),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52)),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 72,
-        indicatorColor: scheme.primaryContainer,
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-      ),
-    );
-  }
+  /// Khatty design system theme: warm cream paper surface, Cairo typography,
+  /// soft rounded cards and child-friendly pill buttons.
+  static ThemeData theme(Brightness b) => KhattyTheme.build(b);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Handwriting Helper',
+      title: 'Khatty · Handwriting Helper',
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/guide_geometry.dart';
 import '../../core/models/stroke.dart';
+import '../../core/theme/khatty_theme.dart';
 import 'guide_lines.dart';
 import 'writing_controller.dart';
 
@@ -126,10 +127,15 @@ class _WritingCanvasState extends State<WritingCanvas> {
                 ghost: widget.ghost,
                 showGuides: widget.showGuides,
                 inkWidth: widget.inkWidth,
-                inkColor: scheme.primary,
-                guideColor: scheme.outline,
-                zoneColor: scheme.primary,
-                ghostColor: scheme.outline,
+                paperColor: Theme.of(context).brightness == Brightness.light
+                    ? KhattyColors.canvasPaper
+                    : scheme.surfaceContainerLowest,
+                inkColor: Theme.of(context).brightness == Brightness.light
+                    ? KhattyColors.canvasInk
+                    : scheme.primary,
+                guideColor: KhattyColors.canvasGuide,
+                zoneColor: KhattyColors.canvasGuide,
+                ghostColor: KhattyColors.canvasGuide,
                 inkColorOf: widget.inkColorOf,
               ),
             ),
@@ -147,6 +153,7 @@ class _WritingPainter extends CustomPainter {
     required this.ghost,
     required this.showGuides,
     required this.inkWidth,
+    required this.paperColor,
     required this.inkColor,
     required this.guideColor,
     required this.zoneColor,
@@ -159,11 +166,12 @@ class _WritingPainter extends CustomPainter {
   final Drawing? ghost;
   final bool showGuides;
   final double inkWidth;
-  final Color inkColor, guideColor, zoneColor, ghostColor;
+  final Color paperColor, inkColor, guideColor, zoneColor, ghostColor;
   final Color? Function(int index, Stroke stroke)? inkColorOf;
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = paperColor);
     if (showGuides) {
       paintGuideLines(
         canvas,

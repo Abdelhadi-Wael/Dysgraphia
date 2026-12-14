@@ -93,9 +93,17 @@ Future<void> _tapText(WidgetTester tester, String text) async {
   await tester.tap(find.text(text));
 }
 
-/// Taps a bottom navigation tab by its icon.
-Future<void> _tab(WidgetTester tester, IconData icon) async {
-  await tester.tap(find.byIcon(icon));
+/// Opens Parent Mode's Settings tab from Child Mode.
+Future<void> _openParentSettings(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('switch-to-parent')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Settings'));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the Writing Adventure (Journey) screen from the Games Hub.
+Future<void> _openJourney(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('hub-card-writing')));
   await tester.pumpAndSettle();
 }
 
@@ -116,6 +124,11 @@ void main() {
     await tester.tap(find.byKey(const Key('avatar-2')));
     await _tapText(tester, "Let's start");
     await tester.pumpAndSettle();
+
+    // Child Mode Games Hub opens first, then tap Writing Adventure.
+    expect(find.text('Hi, Sami!'), findsOneWidget);
+    expect(find.text('What shall we play today?'), findsOneWidget);
+    await _openJourney(tester);
 
     // The journey: challenge 1 (letter c) is open, 2 is locked.
     expect(find.text("Sami's writing journey"), findsOneWidget);
@@ -157,11 +170,35 @@ void main() {
     expect(find.text('Start!'), findsOneWidget); // now on challenge 2
   });
 
+  testWidgets('child tabs and parent mode switch', (tester) async {
+    final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
+    await _launch(tester, store);
+
+    expect(find.text('What shall we play today?'), findsOneWidget);
+    await tester.tap(find.text('My Stars'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Badges'), findsOneWidget);
+
+    await tester.tap(find.text('My Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change your character'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('switch-to-parent')));
+    await tester.pumpAndSettle();
+    expect(find.text("Sami's Results"), findsOneWidget);
+    expect(find.text('Overall picture'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('switch-to-child')));
+    await tester.pumpAndSettle();
+    expect(find.text('My Profile'), findsWidgets);
+  });
+
   testWidgets('the journey climbs: next challenge above, banner below', (
     tester,
   ) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
+    await _openJourney(tester);
     double y(String key) => tester.getCenter(find.byKey(Key(key))).dy;
     expect(y('challenge-2'), lessThan(y('challenge-1')));
     expect(y('challenge-3'), lessThan(y('challenge-2')));
@@ -172,10 +209,8 @@ void main() {
   testWidgets('developer option: unlock every challenge', (tester) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
 
-    await tester.tap(find.text('Me'));
-    await tester.pumpAndSettle();
+    await _openParentSettings(tester);
     await tester.scrollUntilVisible(find.text('Developer tools'), 100);
     await tester.tap(find.text('Developer tools'));
     await tester.pumpAndSettle();
@@ -184,8 +219,9 @@ void main() {
     expect(store.dev.unlockAll, isTrue, reason: 'saved for next time');
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Journey'));
+    await tester.tap(find.byKey(const Key('switch-to-child')));
     await tester.pumpAndSettle();
+    await _openJourney(tester);
     expect(find.byKey(const Key('challenge-1')), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline), findsNothing);
 
@@ -212,6 +248,7 @@ void main() {
         ],
       );
     await _launch(tester, store);
+    await _openJourney(tester);
     final current = find.byKey(const Key('challenge-5'));
     expect(current, findsOneWidget);
     final path = tester.getRect(find.byKey(const Key('journey-path')));
@@ -228,33 +265,36 @@ void main() {
     expect(path2.contains(tester.getCenter(current)), isTrue);
   });
 
-  testWidgets('two people: pick who is practising, switch from Me', (
+  testWidgets(
+    'two people: pick who is practising, switch from Parent Settings',
+    (tester) async {
+      final store = MemoryStore()
+        ..profiles = [
+          Profile.create(name: 'Sami'),
+          Profile.create(name: 'Nora', mode: ProfileMode.adult),
+        ];
+      await _launch(tester, store);
+
+      expect(find.text("Who's practising?"), findsOneWidget);
+      await tester.tap(find.text('Nora'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hi, Nora!'), findsOneWidget);
+
+      await _openParentSettings(tester);
+      await tester.tap(find.text('Switch person'));
+      await tester.pumpAndSettle();
+      expect(find.text("Who's practising?"), findsOneWidget);
+    },
+  );
+
+  testWidgets('add someone from Parent Settings, then edit and delete', (
     tester,
   ) async {
-    final store = MemoryStore()
-      ..profiles = [
-        Profile.create(name: 'Sami'),
-        Profile.create(name: 'Nora', mode: ProfileMode.adult),
-      ];
-    await _launch(tester, store);
-
-    expect(find.text("Who's practising?"), findsOneWidget);
-    await tester.tap(find.text('Nora'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your writing journey'), findsOneWidget);
-
-    await _tab(tester, Icons.person_outline);
-    await tester.tap(find.text('Switch person'));
-    await tester.pumpAndSettle();
-    expect(find.text("Who's practising?"), findsOneWidget);
-  });
-
-  testWidgets('add someone from Me, then edit and delete', (tester) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
-    expect(find.text("Sami's writing journey"), findsOneWidget);
+    expect(find.text('Hi, Sami!'), findsOneWidget);
 
-    await _tab(tester, Icons.person_outline);
+    await _openParentSettings(tester);
     await tester.tap(find.text('Add someone'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('profile-name')), 'Lina');
@@ -285,7 +325,8 @@ void main() {
   ) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
-    await _tab(tester, Icons.draw_outlined);
+    await tester.tap(find.byKey(const Key('hub-card-letters')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('letter-tile-warmup-circle')), findsOneWidget);
     expect(find.byKey(const Key('letter-tile-a')), findsOneWidget);
 
@@ -306,7 +347,9 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await _tab(tester, Icons.route_outlined);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _openJourney(tester);
     expect(_textOf(tester, 'journey-stars'), '0');
   });
 }

@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import '../letters/letter_stars_grid.dart';
 import '../letters/letters_page.dart';
 import 'practice_plan.dart';
@@ -26,6 +29,20 @@ class ProgressPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              KhattyHeroBanner(
+                title: totalStars(h) > 0
+                    ? 'Great progress!'
+                    : 'Your stars will shine here',
+                subtitle: totalStars(h) > 0
+                    ? 'You have collected ${totalStars(h)} stars so far. Keep going!'
+                    : 'Practise letters and words to earn your first stars.',
+                pose: totalStars(h) > 0
+                    ? QalloumPose.celebrate
+                    : QalloumPose.wave,
+                mascotHeight: 72,
+                background: KhattyColors.starSoft,
+              ),
+              const SizedBox(height: 16),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -34,21 +51,29 @@ class ProgressPage extends ConsumerWidget {
                     icon: Icons.star_rounded,
                     label: 'Stars',
                     value: '${totalStars(h)} of 78',
+                    tint: KhattyColors.starSoft,
+                    iconColor: KhattyColors.amber,
                   ),
                   StatCard(
                     icon: Icons.abc,
                     label: 'Letters copied',
                     value: '${best.length} of 26',
+                    tint: KhattyColors.primarySoft,
+                    iconColor: KhattyColors.primary,
                   ),
                   StatCard(
                     icon: Icons.local_fire_department_outlined,
                     label: 'Days in a row',
                     value: '${streakDays(h)}',
+                    tint: KhattyColors.amberSoft,
+                    iconColor: KhattyColors.amber,
                   ),
                   StatCard(
                     icon: Icons.assignment_outlined,
                     label: 'Writing checks',
                     value: '${h.checks.length}',
+                    tint: KhattyColors.successSoft,
+                    iconColor: KhattyColors.success,
                   ),
                 ],
               ),
@@ -88,18 +113,10 @@ class ProgressPage extends ConsumerWidget {
                             PracticeKind.word => 'Wrote a word',
                           }),
                           subtitle: Text(formatWhen(a.at)),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (var k = 1; k <= 3; k++)
-                                Icon(
-                                  k <= a.stars
-                                      ? Icons.star_rounded
-                                      : Icons.star_border_rounded,
-                                  size: 20,
-                                  color: Colors.amber.shade600,
-                                ),
-                            ],
+                          trailing: KhattyStarRow(
+                            stars: a.stars,
+                            size: 20,
+                            spacing: 2,
                           ),
                         ),
                     ],
@@ -120,37 +137,56 @@ class StatCard extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.tint = KhattyColors.primarySoft,
+    this.iconColor = KhattyColors.primary,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final Color tint;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 190,
-      child: Card(
-        color: scheme.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(icon, color: scheme.primary, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: text.labelMedium),
-                    Text(value, style: text.titleLarge),
-                  ],
-                ),
+      child: KhattyPastelCard(
+        background: tint,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: KhattyColors.surfaceCard,
+                shape: BoxShape.circle,
               ),
-            ],
-          ),
+              child: Icon(icon, color: iconColor, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: text.labelMedium?.copyWith(
+                      color: KhattyColors.textMuted,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: text.titleLarge?.copyWith(
+                      color: KhattyColors.childInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

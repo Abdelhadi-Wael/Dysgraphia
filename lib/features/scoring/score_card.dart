@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import 'letter_scorer.dart';
 import 'word_scorer.dart';
 
@@ -73,6 +75,7 @@ class _ScoreCardState extends State<ScoreCard> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      backgroundColor: KhattyColors.surfaceCard,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -80,7 +83,23 @@ class _ScoreCardState extends State<ScoreCard> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.tip, style: Theme.of(context).textTheme.titleMedium),
+              Row(
+                children: [
+                  QalloumMascot(
+                    pose: widget.stars == 3
+                        ? QalloumPose.celebrate
+                        : QalloumPose.wave,
+                    height: 56,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.tip,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               for (final (label, value) in widget.measures)
                 _bar(context, label, value),
@@ -96,6 +115,13 @@ class _ScoreCardState extends State<ScoreCard> {
     final stars = widget.stars;
     final text = Theme.of(context).textTheme;
     return Card(
+      color: stars == 3 ? KhattyColors.starSoft : KhattyColors.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KhattyRadii.card),
+        side: BorderSide(
+          color: stars == 3 ? KhattyColors.star : KhattyColors.surfaceBorder,
+        ),
+      ),
       child: SizedBox(
         height: ScoreCard.height,
         child: Padding(
@@ -106,7 +132,9 @@ class _ScoreCardState extends State<ScoreCard> {
                 Icon(
                   i <= stars ? Icons.star_rounded : Icons.star_border_rounded,
                   key: Key('star-$i-${i <= stars ? 'on' : 'off'}'),
-                  color: Colors.amber.shade600,
+                  color: i <= stars
+                      ? KhattyColors.star
+                      : KhattyColors.surfaceBorder,
                   size: 30,
                 ),
               const SizedBox(width: 10),

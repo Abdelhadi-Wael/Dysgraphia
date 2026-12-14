@@ -4,15 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/history.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_chrome.dart';
+import '../../core/widgets/khatty_components.dart';
 import '../assessment/assessment_page.dart';
 import '../dev/dev_tools_page.dart';
 import '../profiles/profile_avatar.dart';
 import '../profiles/profile_form_page.dart';
 import '../progress/progress_page.dart';
 
-/// The "Me" tab: who is practising, the writing check, and settings.
+/// The "Me" / Parent Settings tab: who is practising, the writing check, and
+/// settings.
 class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.onSwitchToChild});
+
+  final VoidCallback? onSwitchToChild;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,101 +31,201 @@ class SettingsPage extends ConsumerWidget {
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Me')),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: ProfileAvatar(avatar: p.avatar),
-            title: Text(p.name),
-            subtitle: Text(
-              '${p.mode == ProfileMode.kid ? 'Child' : 'Adult'} · '
-              '${p.hand == Hand.left ? 'Left' : 'Right'}-handed'
-              '${p.researchCode != null ? ' · Code ${p.researchCode}' : ''}',
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Edit profile'),
-            onTap: () => push(ProfileFormPage(profile: p)),
-          ),
-          SwitchListTile(
-            key: const Key('me-read-aloud'),
-            secondary: const Icon(Icons.record_voice_over_outlined),
-            title: const Text('Read instructions aloud'),
-            value: p.readAloud,
-            onChanged: (v) => ref
-                .read(appDataProvider.notifier)
-                .updateProfile(p.copyWith(readAloud: v)),
-          ),
-          SwitchListTile(
-            key: const Key('me-sounds'),
-            secondary: const Icon(Icons.music_note_outlined),
-            title: const Text('Sounds'),
-            value: p.sounds,
-            onChanged: (v) => ref
-                .read(appDataProvider.notifier)
-                .updateProfile(p.copyWith(sounds: v)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.assignment_outlined),
-            title: const Text('Writing check'),
-            subtitle: Text(
-              h.checks.isEmpty
-                  ? 'About 5 minutes, not done yet'
-                  : 'Last done ${formatWhen(h.checks.last.at)}',
-            ),
-            onTap: () => push(
-              AssessmentPage(
-                participant: p.researchCode,
-                onSaved: (result, file) => ref
-                    .read(appDataProvider.notifier)
-                    .addCheck(
-                      CheckRecord(
-                        tasks: result.tasks.length,
-                        skipped: result.tasks.where((t) => t.skipped).length,
-                        file: file?.path,
-                      ),
+      appBar: onSwitchToChild == null ? AppBar(title: const Text('Me')) : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                if (onSwitchToChild != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: KhattyParentHeader(
+                      title: 'Settings',
+                      onSwitchToChild: onSwitchToChild!,
                     ),
-              ),
-            ),
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.switch_account_outlined),
-            title: const Text('Switch person'),
-            onTap: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-              ref.read(appDataProvider.notifier).select(null);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.person_add_alt),
-            title: const Text('Add someone'),
-            onTap: () => push(const ProfileFormPage()),
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.build_outlined),
-            title: const Text('Developer tools'),
-            subtitle: const Text('Canvas test, letter gallery, exports'),
-            onTap: () => push(const DevToolsPage()),
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About'),
-            onTap: () => showAboutDialog(
-              context: context,
-              applicationName: 'Handwriting Helper',
-              applicationVersion: '0.1.0',
-              children: const [
-                Text(
-                  'Handwriting practice for children and adults, including '
-                  'those with dysgraphia. A graduation project.',
+                  ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      KhattyPastelCard(
+                        background: KhattyColors.amberSoft,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: ListTile(
+                          leading: ProfileAvatar(avatar: p.avatar, size: 52),
+                          title: Text(
+                            p.name,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(color: KhattyColors.childInk),
+                          ),
+                          subtitle: Text(
+                            '${p.mode == ProfileMode.kid ? 'Child' : 'Adult'} · '
+                            '${p.hand == Hand.left ? 'Left' : 'Right'}-handed'
+                            '${p.researchCode != null ? ' · Code ${p.researchCode}' : ''}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      KhattyPastelCard(
+                        background: KhattyColors.surfaceCard,
+                        borderColor: KhattyColors.surfaceBorder,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.edit_outlined),
+                              title: const Text('Edit profile'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => push(ProfileFormPage(profile: p)),
+                            ),
+                            const Divider(height: 1),
+                            SwitchListTile(
+                              key: const Key('me-read-aloud'),
+                              secondary: const Icon(
+                                Icons.record_voice_over_outlined,
+                              ),
+                              title: const Text('Read instructions aloud'),
+                              value: p.readAloud,
+                              onChanged: (v) => ref
+                                  .read(appDataProvider.notifier)
+                                  .updateProfile(p.copyWith(readAloud: v)),
+                            ),
+                            const Divider(height: 1),
+                            SwitchListTile(
+                              key: const Key('me-sounds'),
+                              secondary: const Icon(Icons.music_note_outlined),
+                              title: const Text('Sounds'),
+                              value: p.sounds,
+                              onChanged: (v) => ref
+                                  .read(appDataProvider.notifier)
+                                  .updateProfile(p.copyWith(sounds: v)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      KhattyPastelCard(
+                        background: KhattyColors.childSky,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
+                        child: ListTile(
+                          leading: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: const BoxDecoration(
+                              color: KhattyColors.surfaceCard,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.assignment_outlined,
+                              color: KhattyColors.primary,
+                            ),
+                          ),
+                          title: const Text('Writing check'),
+                          subtitle: Text(
+                            h.checks.isEmpty
+                                ? 'About 5 minutes, not done yet'
+                                : 'Last done ${formatWhen(h.checks.last.at)}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => push(
+                            AssessmentPage(
+                              participant: p.researchCode,
+                              onSaved: (result, file) => ref
+                                  .read(appDataProvider.notifier)
+                                  .addCheck(
+                                    CheckRecord(
+                                      tasks: result.tasks.length,
+                                      skipped: result.tasks
+                                          .where((t) => t.skipped)
+                                          .length,
+                                      file: file?.path,
+                                    ),
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      KhattyPastelCard(
+                        background: KhattyColors.surfaceCard,
+                        borderColor: KhattyColors.surfaceBorder,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(
+                                Icons.switch_account_outlined,
+                              ),
+                              title: const Text('Switch person'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () {
+                                Navigator.of(context)
+                                    .popUntil((r) => r.isFirst);
+                                ref.read(appDataProvider.notifier).select(null);
+                              },
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(Icons.person_add_alt),
+                              title: const Text('Add someone'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => push(const ProfileFormPage()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      KhattyPastelCard(
+                        background: KhattyColors.surfaceCard,
+                        borderColor: KhattyColors.surfaceBorder,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.build_outlined),
+                              title: const Text('Developer tools'),
+                              subtitle: const Text(
+                                'Canvas test, letter gallery, exports',
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => push(const DevToolsPage()),
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(Icons.info_outline),
+                              title: const Text('About'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => showAboutDialog(
+                                context: context,
+                                applicationName: 'Khatty · Handwriting Helper',
+                                applicationVersion: '0.1.0',
+                                children: const [
+                                  Text(
+                                    'Handwriting practice for children and adults, '
+                                    'including those with dysgraphia. A graduation '
+                                    'project.',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

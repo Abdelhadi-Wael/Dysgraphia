@@ -1,12 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../journey/journey_page.dart';
-import '../letters/letters_page.dart';
-import '../progress/progress_page.dart';
+import '../../core/widgets/khatty_chrome.dart';
+import '../parent/parent_results_page.dart';
+import '../profiles/child_profile_page.dart';
+import '../progress/rewards_page.dart';
 import '../settings/settings_page.dart';
+import 'games_hub_page.dart';
 
-/// The app's main screen once someone is chosen: four tabs with a bottom
-/// navigation bar. Each tab keeps its scroll position when switching.
+/// The app's main screen once a profile is chosen, matching the Khatty Figma
+/// dual-mode architecture:
+/// - **Child Mode** (default): 3 tabs — Games (`S-13`), My Stars (`S-19`),
+///   and My Profile (`S-21`), with a floating "Parent Mode" switch pill.
+/// - **Parent Mode**: 2 tabs — Results (`P-01` with 5-axis radar chart) and
+///   Settings, with a yellow "Child Mode" pill to switch back.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -15,45 +21,76 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  var _tab = 0;
+  var _parentMode = false;
+  var _childTab = 0;
+  var _parentTab = 0;
+
+  void _toParent() => setState(() => _parentMode = true);
+  void _toChild() => setState(() => _parentMode = false);
+
+  static const _childItems = [
+    KhattyNavItem(
+      label: 'Games',
+      icon: Icons.sports_esports_outlined,
+      selectedIcon: Icons.sports_esports_rounded,
+    ),
+    KhattyNavItem(
+      label: 'My Stars',
+      icon: Icons.emoji_events_outlined,
+      selectedIcon: Icons.emoji_events_rounded,
+    ),
+    KhattyNavItem(
+      label: 'My Profile',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+    ),
+  ];
+
+  static const _parentItems = [
+    KhattyNavItem(
+      label: 'Results',
+      icon: Icons.bar_chart_outlined,
+      selectedIcon: Icons.bar_chart_rounded,
+    ),
+    KhattyNavItem(
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    if (_parentMode) {
+      return Scaffold(
+        body: IndexedStack(
+          index: _parentTab,
+          children: [
+            ParentResultsPage(onSwitchToChild: _toChild),
+            SettingsPage(onSwitchToChild: _toChild),
+          ],
+        ),
+        bottomNavigationBar: KhattyBottomBar(
+          items: _parentItems,
+          selectedIndex: _parentTab,
+          onSelect: (i) => setState(() => _parentTab = i),
+        ),
+      );
+    }
+
     return Scaffold(
       body: IndexedStack(
-        index: _tab,
-        children: const [
-          JourneyPage(),
-          LettersPage(),
-          ProgressPage(),
-          SettingsPage(),
+        index: _childTab,
+        children: [
+          GamesHubPage(onSwitchToParent: _toParent),
+          RewardsPage(onSwitchToParent: _toParent),
+          ChildProfilePage(onSwitchToParent: _toParent),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route),
-            label: 'Journey',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.draw_outlined),
-            selectedIcon: Icon(Icons.draw),
-            label: 'Practise',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Progress',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Me',
-          ),
-        ],
+      bottomNavigationBar: KhattyBottomBar(
+        items: _childItems,
+        selectedIndex: _childTab,
+        onSelect: (i) => setState(() => _childTab = i),
       ),
     );
   }

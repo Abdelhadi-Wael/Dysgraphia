@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="88" height="76" viewBox="0 0 88 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="illustration: river bridge">
+<path id="Vector" d="M70 34H18C9.16344 34 2 41.1634 2 50V58C2 66.8366 9.16344 74 18 74H70C78.8366 74 86 66.8366 86 58V50C86 41.1634 78.8366 34 70 34Z" fill="url(#paint0_linear_0_156)"/>
+<path id="Vector_2" d="M10 52C32.6667 21.3333 55.3333 21.3333 78 52" stroke-width="10" stroke-linecap="round" stroke="#C99A5B"/>
+<path id="Vector_3" d="M44 40C52.8366 40 60 32.8366 60 24C60 15.1634 52.8366 8 44 8C35.1634 8 28 15.1634 28 24C28 32.8366 35.1634 40 44 40Z" fill="#FFC83D" fill-opacity="0.3"/>
+<path id="Vector_4" d="M44 33C48.9706 33 53 28.9706 53 24C53 19.0294 48.9706 15 44 15C39.0294 15 35 19.0294 35 24C35 28.9706 39.0294 33 44 33Z" fill="#FFC83D"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_156" x1="2" y1="34" x2="2" y2="74" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A9DDF2"/>
+<stop offset="1" stop-color="#6DB9DE"/>
+</linearGradient>
+</defs>
+</svg>
