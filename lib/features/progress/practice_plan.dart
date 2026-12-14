@@ -40,6 +40,7 @@ int streakDays(History h, {DateTime? today}) {
   final days = {
     for (final a in h.attempts) _day(a.at.toLocal()),
     for (final c in h.checks) _day(c.at.toLocal()),
+    for (final g in h.games) _day(g.at.toLocal()),
   };
   var day = _day((today ?? DateTime.now()).toLocal());
   // Step back by calendar days, not 24 hours (daylight saving changes).
@@ -54,7 +55,8 @@ int streakDays(History h, {DateTime? today}) {
 
 DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
 
-/// How many activities (attempts + checks) the learner completed today.
+/// How many activities (attempts + checks + finger games) the learner
+/// completed today.
 int todayActivityCount(History h, {DateTime? today}) {
   final target = _day((today ?? DateTime.now()).toLocal());
   var count = 0;
@@ -63,6 +65,9 @@ int todayActivityCount(History h, {DateTime? today}) {
   }
   for (final c in h.checks) {
     if (_day(c.at.toLocal()) == target) count++;
+  }
+  for (final g in h.games) {
+    if (_day(g.at.toLocal()) == target) count++;
   }
   return count;
 }
@@ -99,4 +104,21 @@ List<String> suggestLetters(History h, {int count = 3}) {
     if (!pick.contains(c)) pick.add(c);
   }
   return pick;
+}
+
+/// Best Pinch It score with these settings, if played before.
+int? bestFingerScore(
+  History h, {
+  required String pattern,
+  required String speed,
+  required int seconds,
+}) {
+  int? best;
+  for (final g in h.games) {
+    if (g.pattern != pattern || g.speed != speed || g.seconds != seconds) {
+      continue;
+    }
+    if (best == null || g.score > best) best = g.score;
+  }
+  return best;
 }

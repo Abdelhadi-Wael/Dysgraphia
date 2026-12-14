@@ -84,7 +84,11 @@ class RewardsPage extends ConsumerWidget {
       ),
     ];
 
-    final isEmpty = stars == 0 && h.challenges.isEmpty && h.attempts.isEmpty;
+    final isEmpty =
+        stars == 0 &&
+        h.challenges.isEmpty &&
+        h.attempts.isEmpty &&
+        h.games.isEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -306,6 +310,8 @@ class _StreakWeekCard extends StatelessWidget {
         DateTime(a.at.toLocal().year, a.at.toLocal().month, a.at.toLocal().day),
       for (final c in history.checks)
         DateTime(c.at.toLocal().year, c.at.toLocal().month, c.at.toLocal().day),
+      for (final g in history.games)
+        DateTime(g.at.toLocal().year, g.at.toLocal().month, g.at.toLocal().day),
     };
     final today = DateTime(now.year, now.month, now.day);
 
