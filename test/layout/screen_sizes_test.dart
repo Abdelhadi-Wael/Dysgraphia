@@ -13,11 +13,15 @@ import 'package:dysgraphia_app/features/exercises/trace/trace_view.dart';
 import 'package:dysgraphia_app/features/home/main_shell.dart';
 import 'package:dysgraphia_app/features/journey/challenge_page.dart';
 import 'package:dysgraphia_app/features/journey/journey.dart';
+import 'package:dysgraphia_app/features/parent/parent_results_page.dart';
+import 'package:dysgraphia_app/features/profiles/child_profile_page.dart';
 import 'package:dysgraphia_app/features/profiles/profile_form_page.dart';
 import 'package:dysgraphia_app/features/profiles/profile_picker_page.dart';
+import 'package:dysgraphia_app/features/progress/rewards_page.dart';
 import 'package:dysgraphia_app/features/templates/letter_gallery_page.dart';
 import 'package:dysgraphia_app/features/templates/letter_page.dart';
 import 'package:dysgraphia_app/features/templates/warmup_shapes.dart';
+import 'package:dysgraphia_app/features/words/word_hub_page.dart';
 import 'package:dysgraphia_app/features/words/word_page.dart';
 import 'package:dysgraphia_app/features/words/word_templates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +94,10 @@ void main() {
       ],
     ),
     'main tabs': () => const _Shell(),
+    'word hub': () => const WordHubPage(),
+    'child rewards': () => RewardsPage(onSwitchToParent: () {}),
+    'child profile': () => ChildProfilePage(onSwitchToParent: () {}),
+    'parent results': () => ParentResultsPage(onSwitchToChild: () {}),
     'letter watch': () => const LetterPage(letter: 'm'),
     'letter trace': () =>
         const LetterPage(letter: 'm', initialStep: LetterStep.trace),

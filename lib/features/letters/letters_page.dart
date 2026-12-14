@@ -52,7 +52,11 @@ class LettersPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(appDataProvider).requireValue.history;
+    final data = ref.watch(appDataProvider).value;
+    if (data == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final history = data.history;
     final text = Theme.of(context).textTheme;
     final shapeIds = warmUpShapes.keys.toList();
     final wordBest = bestStarsFor(history, practiceWords.keys);

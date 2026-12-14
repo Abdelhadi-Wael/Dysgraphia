@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
 import '../../core/models/guide_geometry.dart';
+import '../../core/models/profile.dart';
 import '../../core/models/stroke.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/writing_hand_scope.dart';
 import '../canvas/writing_canvas.dart';
 import '../canvas/writing_controller.dart';
 import '../canvas/writing_shortcuts.dart';
@@ -216,8 +219,15 @@ class _WordViewState extends State<WordView> {
           h,
           'Look',
           Card(
-            color: scheme.surfaceContainerHighest,
+            color: KhattyColors.childPaper,
             clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KhattyRadii.canvas),
+              side: const BorderSide(
+                color: KhattyColors.surfaceBorder,
+                width: 1.5,
+              ),
+            ),
             child: LetterTemplateView(
               key: const Key('word-model'),
               template: widget.word.model,
@@ -231,11 +241,12 @@ class _WordViewState extends State<WordView> {
           h,
           done ? 'Your word' : 'Write here',
           Card(
+            color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(KhattyRadii.canvas),
               side: BorderSide(
-                color: done ? scheme.outlineVariant : scheme.primary,
+                color: done ? KhattyColors.surfaceBorder : scheme.primary,
                 width: 2,
               ),
             ),
@@ -248,11 +259,14 @@ class _WordViewState extends State<WordView> {
             ),
           ),
         );
-        final children = [
-          model,
-          side ? const SizedBox(width: gap) : const SizedBox(height: gap),
-          writing,
-        ];
+        final leftHanded = WritingHandScope.of(context) == Hand.left;
+        final children = side && leftHanded
+            ? [writing, const SizedBox(width: gap), model]
+            : [
+                model,
+                side ? const SizedBox(width: gap) : const SizedBox(height: gap),
+                writing,
+              ];
         return Center(
           child: side
               ? Row(mainAxisSize: MainAxisSize.min, children: children)
@@ -284,7 +298,6 @@ class _WordViewState extends State<WordView> {
   /// Each letter of the word with its stars once checked: shows which
   /// letter needs work.
   Widget _letters() {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final scores = _score?.letters;
     final letters = _word.split('');
@@ -304,8 +317,13 @@ class _WordViewState extends State<WordView> {
               margin: const EdgeInsets.symmetric(horizontal: 3),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: scheme.outlineVariant),
+                color: KhattyColors.surfaceCard,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: scores != null
+                      ? KhattyColors.star
+                      : KhattyColors.surfaceBorder,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -314,10 +332,10 @@ class _WordViewState extends State<WordView> {
                   if (scores != null) ...[
                     const SizedBox(width: 2),
                     Text('${scores[i].stars}', style: text.labelMedium),
-                    Icon(
+                    const Icon(
                       Icons.star_rounded,
                       size: 14,
-                      color: Colors.amber.shade600,
+                      color: KhattyColors.star,
                     ),
                   ],
                 ],

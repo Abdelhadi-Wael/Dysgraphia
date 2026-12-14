@@ -43,7 +43,7 @@ class AppData {
 /// updates, so what the screen shows is what is on disk.
 class AppDataNotifier extends AsyncNotifier<AppData> {
   ProgressStore get _store => ref.read(progressStoreProvider);
-  AppData get _data => state.requireValue;
+  AppData? get _data => state.value;
 
   @override
   Future<AppData> build() async {
@@ -62,21 +62,31 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
 
   /// Switches to the profile with [id], or back to the picker with null.
   Future<void> select(String? id) async {
-    final profile = id == null
-        ? null
-        : _data.profiles.firstWhere((p) => p.id == id);
+    final data = _data;
+    if (data == null) return;
+    Profile? profile;
+    if (id != null) {
+      for (final p in data.profiles) {
+        if (p.id == id) {
+          profile = p;
+          break;
+        }
+      }
+    }
     final history = profile == null
         ? History.empty
         : await _store.loadHistory(profile.id);
-    state = AsyncData(_data.copyWith(current: () => profile, history: history));
+    state = AsyncData(data.copyWith(current: () => profile, history: history));
   }
 
   /// Adds a profile and switches to it.
   Future<void> addProfile(Profile p) async {
-    final profiles = [..._data.profiles, p];
+    final data = _data;
+    if (data == null) return;
+    final profiles = [...data.profiles, p];
     await _store.saveProfiles(profiles);
     state = AsyncData(
-      _data.copyWith(
+      data.copyWith(
         profiles: profiles,
         current: () => p,
         history: History.empty,
@@ -85,52 +95,68 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
   }
 
   Future<void> updateProfile(Profile p) async {
+    final data = _data;
+    if (data == null) return;
     final profiles = [
-      for (final old in _data.profiles) old.id == p.id ? p : old,
+      for (final old in data.profiles) old.id == p.id ? p : old,
     ];
     await _store.saveProfiles(profiles);
     state = AsyncData(
-      _data.copyWith(
+      data.copyWith(
         profiles: profiles,
-        current: () => _data.current?.id == p.id ? p : _data.current,
+        current: () => data.current?.id == p.id ? p : data.current,
       ),
     );
   }
 
   /// Deletes a profile and everything it did on this device.
   Future<void> deleteProfile(String id) async {
-    final profiles = [..._data.profiles.where((p) => p.id != id)];
+    final data = _data;
+    if (data == null) return;
+    final profiles = [...data.profiles.where((p) => p.id != id)];
     await _store.saveProfiles(profiles);
     await _store.deleteHistory(id);
-    final wasCurrent = _data.current?.id == id;
+    final wasCurrent = data.current?.id == id;
     state = AsyncData(
-      _data.copyWith(
+      data.copyWith(
         profiles: profiles,
-        current: () => wasCurrent ? null : _data.current,
-        history: wasCurrent ? History.empty : _data.history,
+        current: () => wasCurrent ? null : data.current,
+        history: wasCurrent ? History.empty : data.history,
       ),
     );
   }
 
   Future<void> setDevOptions(DevOptions o) async {
+    final data = _data;
+    if (data == null) return;
     await _store.saveDevOptions(o);
-    state = AsyncData(_data.copyWith(dev: o));
+    state = AsyncData(data.copyWith(dev: o));
   }
 
-  Future<void> addAttempt(Attempt a) =>
-      _saveHistory(_data.history.withAttempt(a));
+  Future<void> addAttempt(Attempt a) {
+    final data = _data;
+    if (data == null) return Future.value();
+    return _saveHistory(data.history.withAttempt(a));
+  }
 
-  Future<void> addCheck(CheckRecord c) =>
-      _saveHistory(_data.history.withCheck(c));
+  Future<void> addCheck(CheckRecord c) {
+    final data = _data;
+    if (data == null) return Future.value();
+    return _saveHistory(data.history.withCheck(c));
+  }
 
-  Future<void> addChallenge(ChallengeRecord c) =>
-      _saveHistory(_data.history.withChallenge(c));
+  Future<void> addChallenge(ChallengeRecord c) {
+    final data = _data;
+    if (data == null) return Future.value();
+    return _saveHistory(data.history.withChallenge(c));
+  }
 
   Future<void> _saveHistory(History h) async {
-    final current = _data.current;
-    if (current == null) return; // nobody to save for
+    final data = _data;
+    final current = data?.current;
+    if (data == null || current == null) return; // nobody to save for
     await _store.saveHistory(current.id, h);
-    state = AsyncData(_data.copyWith(history: h));
+    state = AsyncData(data.copyWith(history: h));
   }
 }
 

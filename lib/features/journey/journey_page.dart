@@ -15,7 +15,7 @@ import 'journey.dart';
 /// Opens challenge [c] for the current profile; results are saved.
 void openChallenge(BuildContext context, WidgetRef ref, Challenge c) {
   final data = ref.read(appDataProvider.notifier);
-  final h = ref.read(appDataProvider).requireValue.history;
+  final h = ref.read(appDataProvider).value?.history ?? History.empty;
   // A "locked" message from the journey would otherwise stay on screen and
   // cover the challenge's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -88,8 +88,9 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current!;
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
+    if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
     final current = currentChallenge(h);
     final level = current?.level ?? journeyLevels.last;
@@ -288,7 +289,7 @@ class _PathRow extends ConsumerWidget {
     final unlocked = isUnlocked(
       history,
       challenge,
-      all: ref.watch(appDataProvider).requireValue.dev.unlockAll,
+      all: ref.watch(appDataProvider).value?.dev.unlockAll ?? false,
     );
     final size = isCurrent ? 84.0 : 68.0;
     final nodeTop = (JourneyPage.rowHeight - size) / 2 - 8;

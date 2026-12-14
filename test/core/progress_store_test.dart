@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dysgraphia_app/core/models/history.dart';
@@ -91,5 +92,53 @@ void main() {
 
   test('ids are unique', () {
     expect({for (var i = 0; i < 200; i++) newId()}, hasLength(200));
+  });
+
+  test(
+    'recovers profiles and history from .bak when primary is corrupted',
+    () async {
+      final p1 = Profile.create(name: 'Sami');
+      final p2 = Profile.create(name: 'Nora');
+      await store.saveProfiles([p1]);
+      await store.saveProfiles([p1, p2]); // creates profiles.json.bak with [p1]
+
+      // Corrupt primary profiles.json
+      File('${tmp.path}/profiles.json').writeAsStringSync('{not valid json');
+      final recoveredProfiles = await store.loadProfiles();
+      expect(recoveredProfiles.map((p) => p.name), ['Sami']);
+      expect(
+        tmp.listSync().any((f) => f.path.contains('profiles.json.corrupt.')),
+        isTrue,
+      );
+
+      // Same recovery for history
+      await store.saveHistory(p1.id, History().withAttempt(attempt('a', 3)));
+      await store.saveHistory(
+        p1.id,
+        History().withAttempt(attempt('a', 3)).withAttempt(attempt('b', 2)),
+      );
+      File('${tmp.path}/history_${p1.id}.json').writeAsStringSync('broken');
+      final recoveredHistory = await store.loadHistory(p1.id);
+      expect(recoveredHistory.attempts.map((a) => a.letter), ['a']);
+    },
+  );
+
+  test(
+    'corrupted file with no backup falls back cleanly without throwing',
+    () async {
+      File('${tmp.path}/profiles.json').writeAsStringSync('[]');
+      expect(await store.loadProfiles(), isEmpty);
+      File('${tmp.path}/history_x.json').writeAsStringSync('{{bad');
+      expect((await store.loadHistory('x')).attempts, isEmpty);
+    },
+  );
+
+  test('migrates unversioned v0 payloads and skips malformed entries', () async {
+    final valid = Profile.create(name: 'Sami');
+    File('${tmp.path}/profiles.json').writeAsStringSync(
+      '{"profiles": [${jsonEncode(valid.toJson())}, {"id": 123, "broken": true}]}',
+    );
+    final loaded = await store.loadProfiles();
+    expect(loaded.map((p) => p.name), ['Sami']);
   });
 }

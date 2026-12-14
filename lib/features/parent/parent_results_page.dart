@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,32 +9,99 @@ import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
+import '../export/drawing_exporter.dart';
 import '../profiles/profile_avatar.dart';
-import '../progress/practice_plan.dart';
 import '../progress/progress_page.dart';
-import '../words/word_templates.dart';
+import 'handwriting_summary.dart';
 
 /// Parent Mode "Results" tab matching Figma `P-01_ParentResults_Tab`:
 /// summary card with indicator pill, 3 metric rows, and 5-axis radar chart.
 class ParentResultsPage extends ConsumerWidget {
-  const ParentResultsPage({super.key, required this.onSwitchToChild});
+  const ParentResultsPage({
+    super.key,
+    required this.onSwitchToChild,
+    this.exporter,
+  });
 
   final VoidCallback onSwitchToChild;
+  final DrawingExporter? exporter;
+
+  Future<void> _showReportDialog(
+    BuildContext context,
+    Profile profile,
+    HandwritingSummary summary,
+  ) async {
+    final report = summary.toTextReport(profile);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Progress report'),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              report,
+              key: const Key('parent-report-text'),
+              style: Theme.of(dialogContext).textTheme.bodyMedium
+                  ?.copyWith(fontFamily: 'monospace', fontSize: 12.5),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          OutlinedButton.icon(
+            key: const Key('copy-report-button'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: report));
+              if (!dialogContext.mounted) return;
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                const SnackBar(content: Text('Report copied to clipboard')),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: const Text('Copy'),
+          ),
+          FilledButton.icon(
+            key: const Key('save-report-button'),
+            onPressed: () async {
+              final exp = exporter ?? DrawingExporter();
+              final stem = DrawingExporter.fileStem(
+                'report_${profile.researchCode ?? profile.name}',
+                DateTime.now(),
+              );
+              try {
+                final file = await exp.saveText(stem, report);
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Report saved to ${file.path}')),
+                );
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text('Could not save report: $e')),
+                );
+              }
+            },
+            icon: const Icon(Icons.save_alt_rounded, size: 18),
+            label: const Text('Save file'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current;
-    if (p == null) return const SizedBox.shrink();
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
+    if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
-    final best = bestStars(h);
-    final stars = totalStars(h);
-    final streak = streakDays(h);
-    final wordsDone = bestStarsFor(h, practiceWords.keys).length;
-    final avgStars = best.isEmpty
-        ? 0.0
-        : best.values.reduce((a, b) => a + b) / best.length;
-    final onTrack = avgStars >= 2.2 && best.length >= 3;
+    final summary = HandwritingSummary.fromHistory(h);
+    final onTrack = summary.onTrack;
     final text = Theme.of(context).textTheme;
 
     final lastDate = h.checks.isNotEmpty
@@ -103,10 +171,10 @@ class ParentResultsPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        best.isEmpty
+                        summary.lettersPractised == 0
                             ? 'Complete a few letter exercises or a writing check to see personalized progress insights here.'
                             : onTrack
-                            ? '${p.name} is making steady progress across ${best.length} letters with an average of ${avgStars.toStringAsFixed(1)} stars.'
+                            ? '${p.name} is making steady progress across ${summary.lettersPractised} letters with an average of ${summary.avgStars.toStringAsFixed(1)} stars.'
                             : 'We noticed a few letters that could use extra practice. Short daily sessions with Qalloum will help build confidence.',
                         style: text.bodyLarge?.copyWith(
                           color: KhattyColors.childInk,
@@ -136,28 +204,30 @@ class ParentResultsPage extends ConsumerWidget {
                       _MetricRow(
                         icon: Icons.auto_graph_rounded,
                         title: 'Letter accuracy',
-                        subtitle: best.isEmpty
+                        subtitle: summary.lettersPractised == 0
                             ? 'No letters copied yet'
-                            : '${best.length} of 26 letters · ${avgStars.toStringAsFixed(1)} avg stars',
-                        good: avgStars >= 2.2,
+                            : '${summary.lettersPractised} of 26 letters · ${summary.avgStars.toStringAsFixed(1)} avg stars',
+                        good: summary.avgStars >= 2.2,
                       ),
                       const SizedBox(height: 14),
                       _MetricRow(
                         icon: Icons.timeline_rounded,
                         title: 'Practice consistency',
-                        subtitle: streak > 0
-                            ? '$streak-day active streak'
+                        subtitle: summary.streak > 0
+                            ? '${summary.streak}-day active streak'
                             : 'Try 5 minutes a day',
-                        good: streak >= 3,
+                        good: summary.streak >= 3,
                       ),
                       const SizedBox(height: 14),
                       _MetricRow(
-                        icon: Icons.more_vert_rounded,
+                        icon: Icons.assignment_turned_in_outlined,
                         title: 'Writing checks',
-                        subtitle: h.checks.isEmpty
+                        subtitle: summary.checksCompleted == 0
                             ? 'Not taken yet'
-                            : '${h.checks.length} completed',
-                        good: h.checks.isNotEmpty,
+                            : summary.recentCheckCompletionRate != null
+                            ? '${summary.checksCompleted} completed · ${(summary.recentCheckCompletionRate! * 100).round()}% tasks done'
+                            : '${summary.checksCompleted} completed',
+                        good: summary.checksCompleted > 0,
                       ),
                     ],
                   ),
@@ -194,28 +264,83 @@ class ParentResultsPage extends ConsumerWidget {
                       const SizedBox(height: 8),
                       SizedBox(
                         height: 230,
-                        child: CustomPaint(
-                          size: Size.infinite,
-                          painter: _RadarChartPainter(
-                            labels: const [
-                              'Letters',
-                              'Stars',
-                              'Words',
-                              'Streak',
-                              'Checks',
-                            ],
-                            values: [
-                              (best.length / 26).clamp(0.15, 1.0),
-                              (stars / 78).clamp(0.15, 1.0),
-                              (wordsDone / practiceWords.length).clamp(
-                                0.15,
-                                1.0,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CustomPaint(
+                              key: const Key('parent-radar-chart'),
+                              size: Size.infinite,
+                              painter: _RadarChartPainter(
+                                labels: HandwritingSummary.radarLabels,
+                                values: summary.radarValues,
+                                hasData: summary.hasData,
                               ),
-                              (streak / 7).clamp(0.15, 1.0),
-                              (h.checks.length / 3).clamp(0.15, 1.0),
-                            ],
-                          ),
+                            ),
+                            if (!summary.hasData)
+                              Container(
+                                key: const Key('radar-empty-note'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: KhattyColors.surfaceCard.withValues(
+                                    alpha: 0.92,
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: KhattyColors.surfaceBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  'No practice data yet',
+                                  style: text.labelLarge?.copyWith(
+                                    color: KhattyColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                KhattyPastelCard(
+                  background: KhattyColors.primarySoft,
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.summarize_outlined,
+                        color: KhattyColors.primaryDark,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Share progress report',
+                              style: text.titleSmall?.copyWith(
+                                color: KhattyColors.childInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Save or copy a summary for teachers and therapists.',
+                              style: text.bodySmall?.copyWith(
+                                color: KhattyColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        key: const Key('export-parent-report'),
+                        onPressed: () => _showReportDialog(context, p, summary),
+                        child: const Text('Export'),
                       ),
                     ],
                   ),
@@ -290,10 +415,15 @@ class _MetricRow extends StatelessWidget {
 
 /// 5-axis radar chart matching Figma `P-01_ParentResults_Tab`.
 class _RadarChartPainter extends CustomPainter {
-  const _RadarChartPainter({required this.labels, required this.values});
+  const _RadarChartPainter({
+    required this.labels,
+    required this.values,
+    required this.hasData,
+  });
 
   final List<String> labels;
   final List<double> values;
+  final bool hasData;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -333,37 +463,38 @@ class _RadarChartPainter extends CustomPainter {
       canvas.drawLine(Offset(cx, cy), pointAt(i, radius), gridPaint);
     }
 
-    // Data polygon
-    final dataPath = Path();
-    final pts = <Offset>[];
-    for (var i = 0; i < n; i++) {
-      final pt = pointAt(i, radius * values[i]);
-      pts.add(pt);
-      if (i == 0) {
-        dataPath.moveTo(pt.dx, pt.dy);
-      } else {
-        dataPath.lineTo(pt.dx, pt.dy);
+    // Only draw the data polygon when real practice data exists.
+    if (hasData) {
+      final dataPath = Path();
+      final pts = <Offset>[];
+      for (var i = 0; i < n; i++) {
+        final pt = pointAt(i, radius * values[i].clamp(0.0, 1.0));
+        pts.add(pt);
+        if (i == 0) {
+          dataPath.moveTo(pt.dx, pt.dy);
+        } else {
+          dataPath.lineTo(pt.dx, pt.dy);
+        }
       }
-    }
-    dataPath.close();
+      dataPath.close();
 
-    canvas.drawPath(
-      dataPath,
-      Paint()
-        ..color = KhattyColors.primary.withValues(alpha: 0.22)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawPath(
-      dataPath,
-      Paint()
-        ..color = KhattyColors.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
+      canvas.drawPath(
+        dataPath,
+        Paint()
+          ..color = KhattyColors.primary.withValues(alpha: 0.22)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawPath(
+        dataPath,
+        Paint()
+          ..color = KhattyColors.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
 
-    // Vertex dots
-    for (final pt in pts) {
-      canvas.drawCircle(pt, 4.5, Paint()..color = KhattyColors.primary);
+      for (final pt in pts) {
+        canvas.drawCircle(pt, 4.5, Paint()..color = KhattyColors.primary);
+      }
     }
 
     // Axis labels
@@ -386,5 +517,6 @@ class _RadarChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RadarChartPainter old) => old.values != values;
+  bool shouldRepaint(_RadarChartPainter old) =>
+      old.values != values || old.hasData != hasData;
 }

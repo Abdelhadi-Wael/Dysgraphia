@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_info.dart';
 
 import '../../core/models/history.dart';
 import '../../core/models/profile.dart';
@@ -16,15 +19,25 @@ import '../progress/progress_page.dart';
 /// The "Me" / Parent Settings tab: who is practising, the writing check, and
 /// settings.
 class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key, this.onSwitchToChild});
+  const SettingsPage({
+    super.key,
+    this.onSwitchToChild,
+    this.showDevTools = kDebugMode,
+  });
 
   final VoidCallback? onSwitchToChild;
 
+  /// Exposes [DevToolsPage]. Defaults to [kDebugMode] so release builds
+  /// never ship developer shortcuts to end users.
+  final bool showDevTools;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current;
-    if (p == null) return const SizedBox.shrink(); // switching away
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
+    if (data == null || p == null) {
+      return const SizedBox.shrink(); // switching away
+    }
     final h = data.history;
     void push(Widget page) =>
         Navigator.of(context)
@@ -189,30 +202,32 @@ class SettingsPage extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Column(
                           children: [
-                            ListTile(
-                              leading: const Icon(Icons.build_outlined),
-                              title: const Text('Developer tools'),
-                              subtitle: const Text(
-                                'Canvas test, letter gallery, exports',
+                            if (showDevTools) ...[
+                              ListTile(
+                                leading: const Icon(Icons.build_outlined),
+                                title: const Text('Developer tools'),
+                                subtitle: const Text(
+                                  'Canvas test, letter gallery, exports',
+                                ),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                ),
+                                onTap: () => push(const DevToolsPage()),
                               ),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => push(const DevToolsPage()),
-                            ),
-                            const Divider(height: 1),
+                              const Divider(height: 1),
+                            ],
                             ListTile(
                               leading: const Icon(Icons.info_outline),
                               title: const Text('About'),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => showAboutDialog(
                                 context: context,
-                                applicationName: 'Khatty · Handwriting Helper',
-                                applicationVersion: '0.1.0',
+                                applicationName: AppInfo.displayName,
+                                applicationVersion: AppInfo.version,
                                 children: const [
-                                  Text(
-                                    'Handwriting practice for children and adults, '
-                                    'including those with dysgraphia. A graduation '
-                                    'project.',
-                                  ),
+                                  Text(AppInfo.description),
+                                  SizedBox(height: 12),
+                                  Text(AppInfo.privacySummary),
                                 ],
                               ),
                             ),

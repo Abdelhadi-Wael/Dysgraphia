@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/audio/app_audio.dart';
 import '../../../core/models/guide_geometry.dart';
 import '../../../core/models/stroke.dart';
+import '../../../core/theme/khatty_theme.dart';
 import '../../canvas/writing_canvas.dart';
 import '../../canvas/writing_controller.dart';
 import '../../canvas/writing_shortcuts.dart';
@@ -176,36 +177,48 @@ class _TraceViewState extends State<TraceView>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final warning = Colors.orange.shade700;
+    const warning = KhattyColors.amber;
     final hasIssue =
         !_complete && (_live != TraceIssue.none || _rejectedIssue != null);
     final messageColor = _complete
-        ? scheme.primary
-        : (hasIssue ? warning : scheme.onSurface);
+        ? KhattyColors.success
+        : (hasIssue ? KhattyColors.riskModerate : KhattyColors.childInk);
+    final bannerBg = _complete
+        ? KhattyColors.successSoft
+        : (hasIssue ? KhattyColors.amberSoft : KhattyColors.primarySoft);
 
     return WritingShortcuts(
       controller: _controller,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(
-                _complete
-                    ? Icons.celebration_outlined
-                    : (hasIssue ? Icons.info_outline : Icons.edit_outlined),
-                color: messageColor,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _message,
-                  key: const Key('trace-message'),
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: messageColor),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: bannerBg,
+              borderRadius: BorderRadius.circular(KhattyRadii.card),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _complete
+                      ? Icons.celebration_outlined
+                      : (hasIssue ? Icons.info_outline : Icons.edit_outlined),
+                  color: messageColor,
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _message,
+                    key: const Key('trace-message'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: messageColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (_complete && _score != null) ...[
             const SizedBox(height: 8),
@@ -217,7 +230,17 @@ class _TraceViewState extends State<TraceView>
               child: AspectRatio(
                 aspectRatio: TraceView.aspect,
                 child: Card(
+                  color: KhattyColors.canvasPaper,
                   clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(KhattyRadii.canvas),
+                    side: BorderSide(
+                      color: _complete
+                          ? KhattyColors.success
+                          : (hasIssue ? warning : KhattyColors.primary),
+                      width: 2,
+                    ),
+                  ),
                   child: IgnorePointer(
                     ignoring: _complete,
                     child: Stack(

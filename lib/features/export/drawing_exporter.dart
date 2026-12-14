@@ -7,7 +7,7 @@ import '../../core/models/drawing_export.dart';
 
 /// Saves drawings as JSON files in a `dysgraphia_exports` folder:
 /// * Linux / desktop: ~/Documents/dysgraphia_exports
-/// * Android: Android/data/com.dysgraphia.dysgraphia_app/files/dysgraphia_exports
+/// * Android: Android/data/com.khatty.app/files/dysgraphia_exports
 ///   (reachable over USB or `adb pull`, no storage permission needed)
 /// * iOS: the app's Documents folder
 class DrawingExporter {
@@ -31,6 +31,16 @@ class DrawingExporter {
     await dir.create(recursive: true);
     final file = File('${dir.path}/$stem.json');
     await file.writeAsString(jsonEncode(json));
+    return file;
+  }
+
+  /// Writes a plain-text report (e.g. a parent/therapist summary) as
+  /// `<stem>.txt` and returns the file.
+  Future<File> saveText(String stem, String content) async {
+    final dir = Directory('${(await _baseDirectory()).path}/$folderName');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$stem.txt');
+    await file.writeAsString(content);
     return file;
   }
 

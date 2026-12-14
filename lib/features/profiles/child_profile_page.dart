@@ -17,8 +17,8 @@ class ChildProfilePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current;
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
     if (p == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
 

@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/audio/app_audio.dart';
+import 'core/app_info.dart';
+import 'core/models/profile.dart';
 import 'core/state/app_data.dart';
 import 'core/theme/khatty_theme.dart';
+import 'core/widgets/writing_hand_scope.dart';
 import 'features/home/start_gate.dart';
 
 /// The device's speech and sound effects, shared by the whole app.
@@ -24,7 +27,7 @@ class DysgraphiaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Khatty · Handwriting Helper',
+      title: AppInfo.displayName,
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
@@ -52,7 +55,10 @@ class _AudioBinder extends ConsumerWidget {
     audio
       ..speech = profile?.readAloud ?? false
       ..sounds = profile?.sounds ?? false;
-    return AppAudioScope(audio: audio, child: child);
+    return WritingHandScope(
+      hand: profile?.hand ?? Hand.right,
+      child: AppAudioScope(audio: audio, child: child),
+    );
   }
 }
 

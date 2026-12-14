@@ -1,6 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/profile.dart';
+import '../../core/state/app_data.dart';
 import '../../core/widgets/khatty_chrome.dart';
+import '../../core/widgets/parent_gate.dart';
 import '../parent/parent_results_page.dart';
 import '../profiles/child_profile_page.dart';
 import '../progress/rewards_page.dart';
@@ -10,22 +14,31 @@ import 'games_hub_page.dart';
 /// The app's main screen once a profile is chosen, matching the Khatty Figma
 /// dual-mode architecture:
 /// - **Child Mode** (default): 3 tabs — Games (`S-13`), My Stars (`S-19`),
-///   and My Profile (`S-21`), with a floating "Parent Mode" switch pill.
+///   and My Profile (`S-21`), with a floating "Parent Mode" switch pill
+///   protected by an adults-only Parent Gate for child profiles.
 /// - **Parent Mode**: 2 tabs — Results (`P-01` with 5-axis radar chart) and
 ///   Settings, with a yellow "Child Mode" pill to switch back.
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
   var _parentMode = false;
   var _childTab = 0;
   var _parentTab = 0;
 
-  void _toParent() => setState(() => _parentMode = true);
+  Future<void> _toParent() async {
+    final profile = ref.read(appDataProvider).value?.current;
+    if (profile?.mode == ProfileMode.kid) {
+      final passed = await showParentGate(context);
+      if (!passed || !mounted) return;
+    }
+    setState(() => _parentMode = true);
+  }
+
   void _toChild() => setState(() => _parentMode = false);
 
   static const _childItems = [

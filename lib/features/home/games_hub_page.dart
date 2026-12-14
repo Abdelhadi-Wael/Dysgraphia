@@ -13,6 +13,7 @@ import '../journey/journey.dart';
 import '../journey/journey_page.dart';
 import '../letters/letters_page.dart';
 import '../progress/practice_plan.dart';
+import '../words/word_hub_page.dart';
 import '../words/word_templates.dart';
 
 /// Child Mode home tab matching Figma `S-13_GamesHub_Mobile`:
@@ -25,8 +26,9 @@ class GamesHubPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current!;
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
+    if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
     final current = currentChallenge(h);
     final level = current?.level ?? journeyLevels.last;
@@ -96,15 +98,7 @@ class GamesHubPage extends ConsumerWidget {
                     'assets/illustrations/game_star_constellation.svg',
                     fit: BoxFit.contain,
                   ),
-                  onTap: () {
-                    final firstGroup = wordGroups.first.words;
-                    openWord(
-                      context,
-                      ref,
-                      'word-${firstGroup.first}',
-                      queue: [for (final w in firstGroup.skip(1)) 'word-$w'],
-                    );
-                  },
+                  onTap: () => push(const WordHubPage()),
                 ),
                 const SizedBox(height: 14),
                 _ActivityCard(

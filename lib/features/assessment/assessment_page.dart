@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/fit_or_scroll.dart';
 
 import '../../core/models/guide_geometry.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import '../canvas/drawing_preview.dart';
 import '../canvas/writing_canvas.dart';
 import '../canvas/writing_controller.dart';
@@ -127,8 +130,19 @@ class _AssessmentPageState extends State<AssessmentPage> {
       appBar: AppBar(
         title: const Text('Handwriting check'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
-          child: LinearProgressIndicator(value: _index / widget.tasks.length),
+          preferredSize: const Size.fromHeight(8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: _index / widget.tasks.length,
+                minHeight: 6,
+                backgroundColor: KhattyColors.primarySoft,
+                color: KhattyColors.primary,
+              ),
+            ),
+          ),
         ),
       ),
       body: Padding(
@@ -154,30 +168,59 @@ class _AssessmentPageState extends State<AssessmentPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Task ${_index + 1} of ${widget.tasks.length}',
-            style: text.labelLarge,
+          Row(
+            children: [
+              KhattyPillBadge(
+                label: 'Task ${_index + 1} of ${widget.tasks.length}',
+                background: KhattyColors.primarySoft,
+                foreground: KhattyColors.primaryDark,
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(task.instruction, style: text.headlineSmall),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
+          Text(
+            task.instruction,
+            style: text.headlineSmall?.copyWith(color: KhattyColors.childInk),
+          ),
+          const SizedBox(height: 10),
           if (task.modelText != null)
-            Text(
-              task.modelText!,
-              key: const Key('model-text'),
-              style: text.displaySmall,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              decoration: BoxDecoration(
+                color: KhattyColors.childPaper,
+                borderRadius: BorderRadius.circular(KhattyRadii.card),
+                border: Border.all(color: KhattyColors.surfaceBorder),
+              ),
+              child: Text(
+                task.modelText!,
+                key: const Key('model-text'),
+                style: text.displaySmall?.copyWith(
+                  color: KhattyColors.childInk,
+                ),
+              ),
             ),
           if (task.modelDrawing != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: SizedBox(
-                key: const Key('model-drawing'),
-                width: 360,
-                height: 72,
-                child: DrawingPreview(drawing: task.modelDrawing!),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: KhattyColors.childPaper,
+                  borderRadius: BorderRadius.circular(KhattyRadii.card),
+                  border: Border.all(color: KhattyColors.surfaceBorder),
+                ),
+                child: SizedBox(
+                  key: const Key('model-drawing'),
+                  width: 340,
+                  height: 64,
+                  child: DrawingPreview(drawing: task.modelDrawing!),
+                ),
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
@@ -192,7 +235,15 @@ class _AssessmentPageState extends State<AssessmentPage> {
                   child: SizedBox(
                     height: height,
                     child: Card(
+                      color: KhattyColors.canvasPaper,
                       clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(KhattyRadii.canvas),
+                        side: BorderSide(
+                          color: KhattyColors.primary.withValues(alpha: 0.45),
+                          width: 2,
+                        ),
+                      ),
                       child: WritingCanvas(
                         key: const Key('writing-canvas'),
                         controller: _controller,
@@ -245,32 +296,56 @@ class _AssessmentPageState extends State<AssessmentPage> {
     final text = Theme.of(context).textTheme;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
+        constraints: const BoxConstraints(maxWidth: 540),
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
-            Icon(
-              Icons.check_circle_outline,
-              size: 56,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Handwriting check complete',
-              style: text.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            for (final r in _results)
-              ListTile(
-                title: Text(r.task.instruction),
-                trailing: Text(
-                  r.skipped
-                      ? 'skipped'
-                      : '${(r.duration.inMilliseconds / 1000).toStringAsFixed(1)} s',
-                ),
+            KhattyPastelCard(
+              background: KhattyColors.starSoft,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const QalloumMascot(pose: QalloumPose.celebrate, height: 84),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Handwriting check complete',
+                    style: text.headlineSmall?.copyWith(
+                      color: KhattyColors.childInk,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 14),
+            KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  for (var i = 0; i < _results.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      title: Text(_results[i].task.instruction),
+                      trailing: KhattyPillBadge(
+                        label: _results[i].skipped
+                            ? 'skipped'
+                            : '${(_results[i].duration.inMilliseconds / 1000).toStringAsFixed(1)} s',
+                        background: _results[i].skipped
+                            ? KhattyColors.amberSoft
+                            : KhattyColors.successSoft,
+                        foreground: _results[i].skipped
+                            ? KhattyColors.riskModerate
+                            : KhattyColors.success,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
               _saveError != null
                   ? 'Could not save: $_saveError'

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/theme/khatty_theme.dart';
 import 'letter_template_view.dart';
 import 'letter_templates.dart';
 import 'stroke_timeline.dart';
@@ -62,12 +63,21 @@ class _WatchViewState extends State<WatchView>
       children: [
         Text(
           'Watch how to ${widget.template.verb} it',
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(color: KhattyColors.childInk),
         ),
         const SizedBox(height: 12),
         Expanded(
           child: Card(
+            color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KhattyRadii.canvas),
+              side: const BorderSide(
+                color: KhattyColors.surfaceBorder,
+                width: 1.5,
+              ),
+            ),
             child: AnimatedBuilder(
               animation: _animation,
               builder: (context, _) => LetterTemplateView(

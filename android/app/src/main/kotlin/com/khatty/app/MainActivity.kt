@@ -1,4 +1,4 @@
-package com.dysgraphia.dysgraphia_app
+package com.khatty.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -16,7 +16,11 @@ class ProgressPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final h = ref.watch(appDataProvider).requireValue.history;
+    final data = ref.watch(appDataProvider).value;
+    if (data == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final h = data.history;
     final text = Theme.of(context).textTheme;
     final best = bestStars(h);
     final recent = h.attempts.reversed.take(12).toList();
