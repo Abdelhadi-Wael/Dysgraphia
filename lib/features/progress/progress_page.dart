@@ -81,6 +81,16 @@ class ProgressPage extends ConsumerWidget {
                     tint: KhattyColors.successSoft,
                     iconColor: KhattyColors.success,
                   ),
+                  StatCard(
+                    key: const Key('finger-best'),
+                    icon: Icons.back_hand_outlined,
+                    label: 'Pinch It best',
+                    value: h.games.isEmpty
+                        ? '–'
+                        : '${h.games.map((g) => g.score).reduce((a, b) => a > b ? a : b)}',
+                    tint: KhattyColors.pastelLavender,
+                    iconColor: KhattyColors.pastelLavenderStrong,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),

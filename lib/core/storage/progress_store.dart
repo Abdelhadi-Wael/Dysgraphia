@@ -96,7 +96,22 @@ class ProgressStore {
         debugPrint('ProgressStore: skipping malformed challenge record: $e');
       }
     }
-    return History(attempts: attempts, checks: checks, challenges: challenges);
+    final games = <FingerGameRecord>[];
+    for (final g in (migrated['games'] as List? ?? const [])) {
+      try {
+        games.add(
+          FingerGameRecord.fromJson(Map<String, dynamic>.from(g as Map)),
+        );
+      } catch (e) {
+        debugPrint('ProgressStore: skipping malformed finger game record: $e');
+      }
+    }
+    return History(
+      attempts: attempts,
+      checks: checks,
+      challenges: challenges,
+      games: games,
+    );
   }
 
   Future<void> saveHistory(String profileId, History h) => _write(
@@ -132,6 +147,7 @@ class ProgressStore {
       'attempts': json['attempts'] as List? ?? const [],
       'checks': json['checks'] as List? ?? const [],
       'challenges': json['challenges'] as List? ?? const [],
+      'games': json['games'] as List? ?? const [],
     };
   }
 

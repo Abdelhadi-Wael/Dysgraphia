@@ -151,6 +151,12 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
     return _saveHistory(data.history.withChallenge(c));
   }
 
+  Future<void> addFingerGame(FingerGameRecord g) {
+    final data = _data;
+    if (data == null) return Future.value();
+    return _saveHistory(data.history.withGame(g));
+  }
+
   /// Clears all practice attempts, challenges, and checks for the current
   /// profile while keeping the profile itself.
   Future<void> clearCurrentHistory() async {
