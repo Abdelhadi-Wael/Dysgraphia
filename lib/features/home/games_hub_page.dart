@@ -7,6 +7,7 @@ import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import '../fingers/finger_game_page.dart';
 import '../games/river_bridge_page.dart';
 import '../games/star_constellation_page.dart';
 import '../journey/journey.dart';
@@ -40,6 +41,9 @@ class GamesHubPage extends ConsumerWidget {
     final starPlays = h.attempts
         .where((a) => a.letter == StarConstellationPage.gameId)
         .length;
+    final bestPinch = h.games.isEmpty
+        ? null
+        : h.games.map((g) => g.score).reduce((a, b) => a > b ? a : b);
 
     void push(Widget page) =>
         Navigator.of(context)
@@ -98,6 +102,22 @@ class GamesHubPage extends ConsumerWidget {
                     fit: BoxFit.contain,
                   ),
                   onTap: () => push(const StarConstellationPage()),
+                ),
+                const SizedBox(height: 14),
+                _ActivityCard(
+                  key: const Key('hub-card-pinch-it'),
+                  background: KhattyColors.starSoft,
+                  playColor: KhattyColors.amber,
+                  title: 'Pinch It',
+                  subtitle: 'Touch your thumb to the matching finger',
+                  badge: bestPinch == null
+                      ? 'Hand warm-up'
+                      : 'Best: $bestPinch',
+                  illustration: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: HandPicture(),
+                  ),
+                  onTap: () => openFingerGame(context, ref),
                 ),
                 const SizedBox(height: 14),
                 _ActivityCard(

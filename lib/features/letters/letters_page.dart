@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import '../fingers/finger_game_page.dart';
 import '../progress/practice_plan.dart';
 import '../templates/letter_page.dart';
 import '../templates/warmup_shapes.dart';
@@ -28,6 +30,23 @@ void openLetter(
     ),
   ),
 );
+
+/// Opens Pinch It (the camera finger warm-up game) for the current profile;
+/// rounds are saved.
+void openFingerGame(BuildContext context, WidgetRef ref) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FingerGamePage(
+          onFinished: ref.read(appDataProvider.notifier).addFingerGame,
+          bestScore: (s) => bestFingerScore(
+            ref.read(appDataProvider).value?.history ?? History.empty,
+            pattern: s.pattern.name,
+            speed: s.speed.name,
+            seconds: s.length.inSeconds,
+          ),
+        ),
+      ),
+    );
 
 /// Opens a word (id "word-cat") for the current profile; results are saved.
 void openWord(
@@ -89,6 +108,43 @@ class LettersPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 4),
+          KhattyPastelCard(
+            key: const Key('finger-game-card'),
+            background: KhattyColors.starSoft,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            onTap: () => openFingerGame(context, ref),
+            child: Row(
+              children: [
+                const SizedBox(width: 48, height: 48, child: HandPicture()),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pinch It',
+                        style: text.titleMedium?.copyWith(
+                          color: KhattyColors.childInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Touch your thumb to each finger. Uses the camera.',
+                        style: text.bodySmall?.copyWith(
+                          color: KhattyColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: KhattyColors.childInk,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
           LetterStarsGrid(
             templates: warmUpShapes.values.toList(),
             best: bestStarsFor(history, shapeIds),
