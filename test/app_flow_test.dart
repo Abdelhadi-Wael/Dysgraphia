@@ -405,6 +405,23 @@ void main() {
       await tester.tap(find.text('Switch person'));
       await tester.pumpAndSettle();
       expect(find.text("Who's practising?"), findsOneWidget);
+
+      // Manage profiles directly from the picker (behind the Parent Gate).
+      await tester.tap(find.byKey(const Key('picker-manage-profiles')));
+      await tester.pumpAndSettle();
+      await _passParentGateIfShown(tester);
+      expect(find.text('Manage profiles'), findsOneWidget);
+
+      final noraId = store.profiles.last.id;
+      await tester.tap(find.byKey(Key('delete-profile-$noraId')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(store.profiles.map((p) => p.name), ['Sami']);
+
+      await tester.tap(find.byKey(const Key('picker-manage-done')));
+      await tester.pumpAndSettle();
+      expect(find.text("Who's practising?"), findsOneWidget);
     },
   );
 
