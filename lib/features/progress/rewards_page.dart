@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -33,50 +34,52 @@ class RewardsPage extends ConsumerWidget {
     final p = data?.current;
     if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
-    final stars = totalStars(h);
+    final lang = p.language;
+    final l = context.l10n;
+    final stars = totalStars(h, language: lang);
     final streak = streakDays(h);
-    final lettersDone = bestStars(h).length;
+    final lettersDone = bestStars(h, language: lang).length;
     final hasWords = h.attempts.any((a) => a.kind == PracticeKind.word);
     final text = Theme.of(context).textTheme;
 
     final badges = <_BadgeSpec>[
       _BadgeSpec(
-        label: 'First Star',
+        label: l.t('First Star', 'أول نجمة'),
         icon: Icons.star_rounded,
         topColor: const Color(0xFFFFD85A),
         bottomColor: const Color(0xFFF0A21A),
         unlocked: stars >= 1,
       ),
       _BadgeSpec(
-        label: '5 Days',
+        label: l.t('5 Days', '٥ أيام'),
         icon: Icons.local_fire_department_rounded,
         topColor: const Color(0xFFFFA552),
         bottomColor: const Color(0xFFE96A2C),
         unlocked: streak >= 5,
       ),
       _BadgeSpec(
-        label: 'Level Hero',
+        label: l.t('Level Hero', 'بطل المستوى'),
         icon: Icons.terrain_rounded,
         topColor: const Color(0xFF7AD0FA),
         bottomColor: const Color(0xFF2B8FE0),
         unlocked: h.challenges.isNotEmpty,
       ),
       _BadgeSpec(
-        label: 'Golden Pen',
+        label: l.t('Golden Pen', 'القلم الذهبي'),
         icon: Icons.edit_rounded,
         topColor: const Color(0xFF6CD9A6),
         bottomColor: const Color(0xFF289C68),
         unlocked: lettersDone >= 10,
       ),
       _BadgeSpec(
-        label: 'Word Star',
+        label: l.t('Word Star', 'نجم الكلمات'),
         icon: Icons.auto_awesome_rounded,
         topColor: const Color(0xFFB394FA),
         bottomColor: const Color(0xFF7B4FE0),
         unlocked: hasWords,
       ),
       _BadgeSpec(
-        label: 'Master',
+        label: l.t('Master', 'المتميّز'),
         icon: Icons.emoji_events_rounded,
         topColor: const Color(0xFF6FA8F8),
         bottomColor: const Color(0xFF2865CE),
@@ -101,7 +104,7 @@ class RewardsPage extends ConsumerWidget {
                 KhattyChildHeader(
                   name: p.name,
                   avatar: p.avatar,
-                  titleOverride: isEmpty ? 'My Stars' : null,
+                  titleOverride: isEmpty ? l.navMyStars : null,
                   onSwitchToParent: onSwitchToParent,
                 ),
                 const SizedBox(height: 14),
@@ -122,7 +125,10 @@ class RewardsPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Play to earn your first badge!',
+                          l.t(
+                            'Play to earn your first badge!',
+                            'العب لتحصل على أول وسام!',
+                          ),
                           textAlign: TextAlign.center,
                           style: text.headlineSmall?.copyWith(
                             color: KhattyColors.childInk,
@@ -131,7 +137,10 @@ class RewardsPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Every game brings you closer to a new badge.',
+                          l.t(
+                            'Every game brings you closer to a new badge.',
+                            'كل لعبة تقرّبك من وسام جديد.',
+                          ),
                           textAlign: TextAlign.center,
                           style: text.bodyMedium?.copyWith(
                             color: KhattyColors.textMuted,
@@ -172,7 +181,7 @@ class RewardsPage extends ConsumerWidget {
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(56),
                             ),
-                            child: const Text("Let's play"),
+                            child: Text(l.t("Let's play", 'هيا نلعب')),
                           ),
                         ),
                       ],
@@ -197,15 +206,24 @@ class RewardsPage extends ConsumerWidget {
                             children: [
                               Text(
                                 stars > 0
-                                    ? "You're a superstar!"
-                                    : 'Ready for your first star?',
+                                    ? l.t(
+                                        "You're a superstar!",
+                                        'أنت نجم رائع!',
+                                      )
+                                    : l.t(
+                                        'Ready for your first star?',
+                                        'هل أنت مستعد لأول نجمة؟',
+                                      ),
                                 style: text.headlineSmall?.copyWith(
                                   color: KhattyColors.childInk,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'You collected $stars ${stars == 1 ? 'star' : 'stars'} so far.',
+                                l.t(
+                                  'You collected $stars ${stars == 1 ? 'star' : 'stars'} so far.',
+                                  'جمعت $stars نجوم حتى الآن.',
+                                ),
                                 style: text.bodyMedium?.copyWith(
                                   color: KhattyColors.textMuted,
                                 ),
@@ -223,7 +241,7 @@ class RewardsPage extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'My Badges',
+                          l.t('My Badges', 'أوسمتي'),
                           style: text.headlineSmall?.copyWith(
                             color: KhattyColors.childInk,
                           ),
@@ -235,7 +253,7 @@ class RewardsPage extends ConsumerWidget {
                             builder: (_) => const ProgressPage(),
                           ),
                         ),
-                        child: const Text('All letters'),
+                        child: Text(l.t('All letters', 'كل الحروف')),
                       ),
                     ],
                   ),
@@ -297,11 +315,14 @@ class _StreakWeekCard extends StatelessWidget {
   final int streak;
   final History history;
 
-  static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _dayLabelsEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _dayLabelsAr = ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'];
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
+    final dayLabels = l.isAr ? _dayLabelsAr : _dayLabelsEn;
     final now = DateTime.now();
     // Monday of the current week (weekday: 1=Mon .. 7=Sun).
     final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
@@ -332,8 +353,14 @@ class _StreakWeekCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   streak > 0
-                      ? "You're on a $streak-day streak!"
-                      : 'Start your practice streak today!',
+                      ? l.t(
+                          "You're on a $streak-day streak!",
+                          'لديك سلسلة من $streak أيام متواصلة!',
+                        )
+                      : l.t(
+                          'Start your practice streak today!',
+                          'ابدأ سلسلة تمرينك اليوم!',
+                        ),
                   style: text.titleMedium?.copyWith(
                     color: KhattyColors.childInk,
                     fontWeight: FontWeight.w700,
@@ -383,7 +410,7 @@ class _StreakWeekCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _dayLabels[i],
+                          dayLabels[i],
                           style: text.bodySmall?.copyWith(
                             color: isToday
                                 ? KhattyColors.primaryDark

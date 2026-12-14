@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
@@ -25,8 +26,11 @@ class ConsentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Scaffold(
-      appBar: showAppBar ? AppBar(title: const Text('Privacy & data')) : null,
+      appBar: showAppBar
+          ? AppBar(title: Text(l.t('Privacy & data', 'الخصوصية والبيانات')))
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -43,7 +47,7 @@ class ConsentPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Before we begin',
+                            l.t('Before we begin', 'قبل أن نبدأ'),
                             style: text.headlineSmall?.copyWith(
                               color: KhattyColors.childInk,
                               fontWeight: FontWeight.w700,
@@ -51,8 +55,11 @@ class ConsentPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'We only keep what is needed on this device, and '
-                            'you can delete it anytime.',
+                            l.t(
+                              'We only keep what is needed on this device, and '
+                                  'you can delete it anytime.',
+                              'نحتفظ فقط بما يلزم على هذا الجهاز، ويمكنك حذفه في أي وقت.',
+                            ),
                             style: text.bodyMedium?.copyWith(
                               color: KhattyColors.textMuted,
                             ),
@@ -63,50 +70,58 @@ class ConsentPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const KhattyPastelCard(
+                KhattyPastelCard(
                   background: KhattyColors.surfaceCard,
                   borderColor: KhattyColors.surfaceBorder,
-                  padding: EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     children: [
                       _ConsentRow(
                         icon: Icons.edit_outlined,
                         iconBg: KhattyColors.successSoft,
                         iconColor: KhattyColors.success,
-                        title: 'What we store',
-                        body:
-                            'Pen or finger strokes, timing, and practice '
-                            'progress for each profile.',
+                        title: l.t('What we store', 'ماذا نحفظ'),
+                        body: l.t(
+                          'Pen or finger strokes, timing, and practice '
+                              'progress for each profile.',
+                          'حركات القلم أو الإصبع والتوقيت وتقدّم التمرين لكل ملف.',
+                        ),
                       ),
-                      Divider(height: 24),
+                      const Divider(height: 24),
                       _ConsentRow(
                         icon: Icons.insights_outlined,
                         iconBg: KhattyColors.primarySoft,
                         iconColor: KhattyColors.primary,
-                        title: 'Why we store it',
-                        body:
-                            'To calculate handwriting indicators, stars, and '
-                            'helpful tips over time.',
+                        title: l.t('Why we store it', 'لماذا نحفظها'),
+                        body: l.t(
+                          'To calculate handwriting indicators, stars, and '
+                              'helpful tips over time.',
+                          'لحساب مؤشرات الخط والنجوم والنصائح المفيدة مع الوقت.',
+                        ),
                       ),
-                      Divider(height: 24),
+                      const Divider(height: 24),
                       _ConsentRow(
                         icon: Icons.shield_outlined,
                         iconBg: KhattyColors.pastelLavender,
                         iconColor: KhattyColors.pastelLavenderStrong,
-                        title: 'Who can see it',
-                        body:
-                            'Only people using this device, unless a parent '
-                            'chooses to export a summary report.',
+                        title: l.t('Who can see it', 'من يمكنه رؤيتها'),
+                        body: l.t(
+                          'Only people using this device, unless a parent '
+                              'chooses to export a summary report.',
+                          'فقط من يستخدم هذا الجهاز، إلا إذا اختار ولي الأمر تصدير تقرير.',
+                        ),
                       ),
-                      Divider(height: 24),
+                      const Divider(height: 24),
                       _ConsentRow(
                         icon: Icons.delete_outline_rounded,
                         iconBg: KhattyColors.riskHighSoft,
                         iconColor: KhattyColors.riskHigh,
-                        title: 'How to delete it',
-                        body:
-                            'Clear practice history or delete a profile '
-                            'anytime from Parent Settings.',
+                        title: l.t('How to delete it', 'كيف تحذفها'),
+                        body: l.t(
+                          'Clear practice history or delete a profile '
+                              'anytime from Parent Settings.',
+                          'امسح سجل التمرين أو احذف أي ملف في أي وقت من إعدادات ولي الأمر.',
+                        ),
                       ),
                     ],
                   ),
@@ -129,8 +144,11 @@ class ConsentPage extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Khatty is a handwriting practice and early '
-                          'indicator helper — not a medical diagnosis.',
+                          l.t(
+                            'Khatty is a handwriting practice and early '
+                                'indicator helper — not a medical diagnosis.',
+                            'خطي أداة مساعدة للتدريب ومؤشرات الخط المبكرة — وليس تشخيصاً طبياً.',
+                          ),
                           style: text.bodyMedium?.copyWith(
                             color: KhattyColors.childInk,
                             fontWeight: FontWeight.w600,
@@ -148,7 +166,7 @@ class ConsentPage extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(54),
                     ),
-                    child: const Text('Agree & continue'),
+                    child: Text(l.t('Agree & continue', 'موافق، متابعة')),
                   ),
                 ],
                 if (onBack != null) ...[
@@ -159,7 +177,7 @@ class ConsentPage extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    child: const Text('Back'),
+                    child: Text(l.back),
                   ),
                 ],
                 if (footerActions != null) ...[

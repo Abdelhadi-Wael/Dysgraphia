@@ -1,23 +1,42 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/app_info.dart';
 import '../../core/models/profile.dart';
-import '../words/word_templates.dart';
 import 'handwriting_summary.dart';
 
 /// Generates a clean, printable Khatty handwriting progress PDF suitable for
-/// parents, teachers, and occupational therapists.
+/// parents, teachers, and occupational therapists. Supports both English (LTR)
+/// and Arabic (RTL with embedded Cairo TTF fonts).
 Future<Uint8List> buildParentReportPdf(
   Profile profile,
   HandwritingSummary summary, {
   DateTime? generatedAt,
 }) async {
+  final isAr = profile.language.isArabic;
+  String t(String en, String ar) => isAr ? ar : en;
+
+  pw.ThemeData? pdfTheme;
+  try {
+    final regular = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Cairo-Regular.ttf'),
+    );
+    final bold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Cairo-Bold.ttf'),
+    );
+    pdfTheme = pw.ThemeData.withFont(base: regular, bold: bold);
+  } catch (_) {
+    // Pure-Dart unit tests without Flutter asset bindings fall back to default.
+  }
+
   final doc = pw.Document(
-    title: "${profile.name}'s Handwriting Progress Report",
-    author: AppInfo.displayName,
+    title: t(
+      "${profile.name}'s Handwriting Progress Report",
+      'تقرير تقدّم الخط - ${profile.name}',
+    ),
+    author: t(AppInfo.displayName, 'خطي'),
+    theme: pdfTheme,
   );
   final when = (generatedAt ?? DateTime.now()).toLocal();
   final dateLabel =
@@ -92,6 +111,7 @@ Future<Uint8List> buildParentReportPdf(
     pw.Page(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
+      textDirection: isAr ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       build: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
@@ -102,7 +122,7 @@ Future<Uint8List> buildParentReportPdf(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
-                    AppInfo.displayName.replaceAll('·', '-'),
+                    t(AppInfo.displayName.replaceAll('·', '-'), 'خطي'),
                     style: pw.TextStyle(
                       fontSize: 20,
                       fontWeight: pw.FontWeight.bold,
@@ -111,7 +131,7 @@ Future<Uint8List> buildParentReportPdf(
                   ),
                   pw.SizedBox(height: 2),
                   pw.Text(
-                    'Handwriting Progress Report',
+                    t('Handwriting Progress Report', 'تقرير تقدّم الخط'),
                     style: pw.TextStyle(
                       fontSize: 14,
                       fontWeight: pw.FontWeight.bold,
@@ -121,7 +141,7 @@ Future<Uint8List> buildParentReportPdf(
                 ],
               ),
               pw.Text(
-                'Date: $dateLabel',
+                t('Date: $dateLabel', 'التاريخ: $dateLabel'),
                 style: const pw.TextStyle(fontSize: 10, color: muted),
               ),
             ],
@@ -141,7 +161,7 @@ Future<Uint8List> buildParentReportPdf(
                   children: [
                     pw.Text(
                       profile.researchCode != null
-                          ? '${profile.name} (Code ${profile.researchCode})'
+                          ? '${profile.name} (${t('Code', 'الرمز')} ${profile.researchCode})'
                           : profile.name,
                       style: pw.TextStyle(
                         fontSize: 14,
@@ -151,13 +171,17 @@ Future<Uint8List> buildParentReportPdf(
                     ),
                     pw.SizedBox(height: 3),
                     pw.Text(
-                      '${profile.hand == Hand.left ? 'Left' : 'Right'}-handed',
+                      profile.hand == Hand.left
+                          ? t('Left-handed', 'الكتابة باليسار')
+                          : t('Right-handed', 'الكتابة باليمين'),
                       style: const pw.TextStyle(fontSize: 11, color: muted),
                     ),
                   ],
                 ),
                 pw.Text(
-                  summary.onTrack ? 'Status: On track' : 'Status: Building',
+                  summary.onTrack
+                      ? t('Status: On track', 'الحالة: على المسار الصحيح')
+                      : t('Status: Building', 'الحالة: قيد التطوّر'),
                   style: pw.TextStyle(
                     fontSize: 11,
                     fontWeight: pw.FontWeight.bold,
@@ -169,7 +193,7 @@ Future<Uint8List> buildParentReportPdf(
           ),
           pw.SizedBox(height: 18),
           pw.Text(
-            'Practice Overview',
+            t('Practice Overview', 'ملخص التمرين'),
             style: pw.TextStyle(
               fontSize: 13,
               fontWeight: pw.FontWeight.bold,
@@ -189,29 +213,38 @@ Future<Uint8List> buildParentReportPdf(
               horizontal: 10,
               vertical: 7,
             ),
-            headers: const ['Metric', 'Value'],
+            headers: [t('Metric', 'المؤشر'), t('Value', 'القيمة')],
             data: [
-              ['Letters copied', '${summary.lettersPractised} / 26'],
               [
-                'Words practised',
-                '${summary.wordsPractised} / ${practiceWords.length}',
+                t('Letters copied', 'الحروف المنسوخة'),
+                '${summary.lettersPractised} / ${summary.totalLetters}',
               ],
-              ['Total letter stars', '${summary.totalStars}'],
               [
-                'Average letter stars',
+                t('Words practised', 'الكلمات المتدرّب عليها'),
+                '${summary.wordsPractised} / ${summary.totalWords}',
+              ],
+              [
+                t('Total letter stars', 'مجموع النجوم'),
+                '${summary.totalStars}',
+              ],
+              [
+                t('Average letter stars', 'متوسط نجوم الحروف'),
                 summary.lettersPractised == 0
-                    ? 'N/A'
+                    ? t('N/A', 'غير متوفر')
                     : '${summary.avgStars.toStringAsFixed(1)} / 3.0',
               ],
               [
-                'Active streak',
-                '${summary.streak} ${summary.streak == 1 ? 'day' : 'days'}',
+                t('Active streak', 'الأيام المتواصلة'),
+                t(
+                  '${summary.streak} ${summary.streak == 1 ? 'day' : 'days'}',
+                  '${summary.streak} أيام',
+                ),
               ],
             ],
           ),
           pw.SizedBox(height: 20),
           pw.Text(
-            'Handwriting Skill Indicators',
+            t('Handwriting Skill Indicators', 'مؤشرات مهارات الخط'),
             style: pw.TextStyle(
               fontSize: 13,
               fontWeight: pw.FontWeight.bold,
@@ -221,20 +254,32 @@ Future<Uint8List> buildParentReportPdf(
           pw.SizedBox(height: 10),
           if (!summary.hasData)
             pw.Text(
-              'No scored practice sessions recorded yet.',
+              t(
+                'No scored practice sessions recorded yet.',
+                'لا توجد جلسات تمرين مسجلة بعد.',
+              ),
               style: const pw.TextStyle(fontSize: 11, color: muted),
             )
           else ...[
-            metricBar('Shape clarity', summary.shape),
-            metricBar('Letter size control', summary.size),
-            metricBar('Baseline alignment', summary.baseline),
-            metricBar('Stroke order & direction', summary.strokes),
-            metricBar('Practice consistency', summary.consistency),
+            metricBar(t('Shape clarity', 'وضوح الشكل'), summary.shape),
+            metricBar(t('Letter size control', 'التحكم بالحجم'), summary.size),
+            metricBar(
+              t('Baseline alignment', 'الالتزام بالسطر'),
+              summary.baseline,
+            ),
+            metricBar(
+              t('Stroke order & direction', 'ترتيب واتجاه الخطوات'),
+              summary.strokes,
+            ),
+            metricBar(
+              t('Practice consistency', 'الانتظام في التمرين'),
+              summary.consistency,
+            ),
           ],
           if (summary.trend.length >= 2) ...[
             pw.SizedBox(height: 18),
             pw.Text(
-              'Recent Session Trend',
+              t('Recent Session Trend', 'تطوّر الجلسات الأخيرة'),
               style: pw.TextStyle(
                 fontSize: 13,
                 fontWeight: pw.FontWeight.bold,
@@ -268,8 +313,11 @@ Future<Uint8List> buildParentReportPdf(
               borderRadius: pw.BorderRadius.circular(6),
             ),
             child: pw.Text(
-              'Disclaimer: These metrics are educational practice indicators '
-              'and do not constitute a medical diagnosis.',
+              t(
+                'Disclaimer: These metrics are educational practice indicators '
+                    'and do not constitute a medical diagnosis.',
+                'تنويه: هذه المؤشرات تعليمية لدعم التمرين ولا تُعد تشخيصاً طبياً.',
+              ),
               style: const pw.TextStyle(fontSize: 9.5, color: amberInk),
             ),
           ),

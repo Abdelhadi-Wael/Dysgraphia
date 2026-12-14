@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
@@ -67,13 +68,13 @@ class GameCelebrationCard extends StatelessWidget {
                       key: const Key('game-play-again'),
                       onPressed: onPlayAgain,
                       icon: const Icon(Icons.replay_rounded),
-                      label: const Text('Play again'),
+                      label: Text(context.l10n.playAgain),
                     ),
                     FilledButton.icon(
                       key: const Key('game-done'),
                       onPressed: onDone,
                       icon: const Icon(Icons.check_rounded),
-                      label: const Text('Back to games'),
+                      label: Text(context.l10n.backToGames),
                     ),
                   ],
                 ),
@@ -159,7 +160,7 @@ class _GameCountdownOverlayState extends State<GameCountdownOverlay> {
                   ),
                 ),
                 Text(
-                  'Get ready!',
+                  context.l10n.t('Get ready!', 'استعد!'),
                   style: Theme.of(context).textTheme.labelMedium
                       ?.copyWith(color: KhattyColors.textMuted),
                 ),
@@ -177,47 +178,53 @@ class _GameCountdownOverlayState extends State<GameCountdownOverlay> {
 Future<void> showDailyGoalDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: KhattyColors.surfaceCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(KhattyRadii.childCard),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const QalloumMascot(pose: QalloumPose.celebrate, height: 96),
-              const SizedBox(height: 12),
-              Text(
-                "You reached today's goal!",
-                textAlign: TextAlign.center,
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  color: KhattyColors.childInk,
-                  fontWeight: FontWeight.w700,
+    builder: (ctx) {
+      final l = ctx.l10n;
+      return Dialog(
+        backgroundColor: KhattyColors.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(KhattyRadii.childCard),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const QalloumMascot(pose: QalloumPose.celebrate, height: 96),
+                const SizedBox(height: 12),
+                Text(
+                  l.t("You reached today's goal!", 'حقّقت هدف اليوم!'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    color: KhattyColors.childInk,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Three activities done today — amazing effort!',
-                textAlign: TextAlign.center,
-                style: Theme.of(ctx).textTheme.bodyMedium
-                    ?.copyWith(color: KhattyColors.textMuted),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Awesome!'),
+                const SizedBox(height: 6),
+                Text(
+                  l.t(
+                    'Three activities done today — amazing effort!',
+                    'أنجزت ثلاثة أنشطة اليوم — عمل رائع!',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(ctx).textTheme.bodyMedium
+                      ?.copyWith(color: KhattyColors.textMuted),
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(l.t('Awesome!', 'رائع!')),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

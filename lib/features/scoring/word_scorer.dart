@@ -148,8 +148,11 @@ class WordScorer {
   WordScore score(Drawing written, WordTemplate word) {
     assert(!written.isEmpty);
     final n = word.letters.length;
-    final groups = splitLetters(written, n);
-    if (groups.length < n) return _touching(written, word);
+    final leftToRight = splitLetters(written, n);
+    if (leftToRight.length < n) return _touching(written, word);
+    // Align split groups with [word.letters]: left-to-right for English,
+    // right-to-left for Arabic so groups[0] is the rightmost first letter.
+    final groups = word.rtl ? leftToRight.reversed.toList() : leftToRight;
 
     final scores = [
       for (var i = 0; i < n; i++)
@@ -180,10 +183,11 @@ class WordScorer {
     final line = _mean(scores.map((s) => s.position));
 
     // Spacing, measured at the model's size so big writing is not
-    // penalised for proportionally big gaps.
+    // penalised for proportionally big gaps. Always measured left-to-right
+    // between adjacent visual letter bounding boxes.
     final gaps = <double>[
       for (var i = 0; i + 1 < n; i++)
-        (groups[i + 1].bounds!.$1 - groups[i].bounds!.$3) / meanRatio,
+        (leftToRight[i + 1].bounds!.$1 - leftToRight[i].bounds!.$3) / meanRatio,
     ];
     final gapScores = [for (final g in gaps) _gapScore(g)];
     final evenGaps = gaps.length < 2

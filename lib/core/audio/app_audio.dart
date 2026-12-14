@@ -5,6 +5,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n/app_language.dart';
+
 /// Short sound effects (assets/sounds, made by tool/make_sounds.py).
 enum Sfx {
   /// Stars earned.
@@ -51,6 +53,10 @@ class DeviceAudio implements AppAudio {
   /// Play sound effects.
   bool sounds = false;
 
+  /// Active voice language for TTS prompts.
+  AppLanguage language = AppLanguage.en;
+  AppLanguage? _ttsLanguage;
+
   static bool get _hasSpeech =>
       !kIsWeb &&
       (Platform.isAndroid ||
@@ -66,9 +72,16 @@ class DeviceAudio implements AppAudio {
 
   Future<FlutterTts> _speaker() async {
     final existing = _tts;
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (_ttsLanguage != language) {
+        _ttsLanguage = language;
+        await existing.setLanguage(language.ttsLocale);
+      }
+      return existing;
+    }
     final tts = FlutterTts();
-    await tts.setLanguage('en-US');
+    _ttsLanguage = language;
+    await tts.setLanguage(language.ttsLocale);
     // A little slower than normal: clearer for children.
     await tts.setSpeechRate(0.42);
     await tts.setPitch(1.05);

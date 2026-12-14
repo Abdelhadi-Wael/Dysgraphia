@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../i18n/app_language.dart';
 import '../utils/time.dart';
 
 enum Hand { left, right }
@@ -11,6 +12,7 @@ class Profile {
     required this.name,
     this.avatar = 0,
     this.hand = Hand.right,
+    this.language = AppLanguage.en,
     this.researchCode,
     this.readAloud = true,
     this.sounds = true,
@@ -22,6 +24,7 @@ class Profile {
     required String name,
     int avatar = 0,
     Hand hand = Hand.right,
+    AppLanguage language = AppLanguage.en,
     String? researchCode,
     bool readAloud = true,
     bool sounds = true,
@@ -30,6 +33,7 @@ class Profile {
     name: name,
     avatar: avatar,
     hand: hand,
+    language: language,
     researchCode: researchCode,
     readAloud: readAloud,
     sounds: sounds,
@@ -43,6 +47,9 @@ class Profile {
   /// Index into the avatar pictures (see profile_avatar.dart).
   final int avatar;
   final Hand hand;
+
+  /// Interface and handwriting curriculum language for this learner.
+  final AppLanguage language;
 
   /// Optional code like "P01" used in exported files instead of the name,
   /// so research data never contains real names.
@@ -59,6 +66,7 @@ class Profile {
     String? name,
     int? avatar,
     Hand? hand,
+    AppLanguage? language,
     String? Function()? researchCode,
     bool? readAloud,
     bool? sounds,
@@ -67,6 +75,7 @@ class Profile {
     name: name ?? this.name,
     avatar: avatar ?? this.avatar,
     hand: hand ?? this.hand,
+    language: language ?? this.language,
     researchCode: researchCode != null ? researchCode() : this.researchCode,
     readAloud: readAloud ?? this.readAloud,
     sounds: sounds ?? this.sounds,
@@ -78,6 +87,7 @@ class Profile {
     'name': name,
     'avatar': avatar,
     'hand': hand.name,
+    'language': language.name,
     'researchCode': researchCode,
     'readAloud': readAloud,
     'sounds': sounds,
@@ -89,6 +99,7 @@ class Profile {
     name: j['name'] as String,
     avatar: (j['avatar'] as num?)?.toInt() ?? 0,
     hand: Hand.values.byName(j['hand'] as String? ?? 'right'),
+    language: AppLanguage.fromCode(j['language'] as String?),
     researchCode: j['researchCode'] as String?,
     // Older files have no audio settings: default to on.
     readAloud: j['readAloud'] as bool? ?? true,

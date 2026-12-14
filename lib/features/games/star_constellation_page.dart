@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/models/stroke.dart';
 import '../../core/state/app_data.dart';
@@ -29,28 +30,31 @@ class StarConstellationPage extends ConsumerStatefulWidget {
 }
 
 class _ConstellationSpec {
-  const _ConstellationSpec(this.name, this.stars);
+  const _ConstellationSpec(this.nameEn, this.nameAr, this.stars);
 
-  final String name;
+  final String nameEn;
+  final String nameAr;
   final List<Offset> stars; // normalized 0..1 coordinates
+
+  String name(L10n l) => l.t(nameEn, nameAr);
 }
 
 class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
   static const _constellations = <_ConstellationSpec>[
-    _ConstellationSpec('Smiling Dipper', [
+    _ConstellationSpec('Smiling Dipper', 'المغرفة المبتسمة', [
       Offset(0.22, 0.56),
       Offset(0.40, 0.68),
       Offset(0.60, 0.68),
       Offset(0.78, 0.52),
     ]),
-    _ConstellationSpec('Crown of Stars', [
+    _ConstellationSpec('Crown of Stars', 'تاج النجوم', [
       Offset(0.20, 0.64),
       Offset(0.35, 0.36),
       Offset(0.50, 0.56),
       Offset(0.65, 0.36),
       Offset(0.80, 0.64),
     ]),
-    _ConstellationSpec('Flying Kite', [
+    _ConstellationSpec('Flying Kite', 'الطائرة الورقية', [
       Offset(0.50, 0.22),
       Offset(0.70, 0.46),
       Offset(0.50, 0.72),
@@ -68,21 +72,29 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
   var _nearMisses = 0;
   var _finished = false;
   Offset? _lastNearMiss;
-  String _prompt = 'Tap the glowing star to place the dot!';
+  String? _prompt;
   final _accuracies = <double>[];
 
   _ConstellationSpec get _current => _constellations[_round];
+
+  String _initialPrompt(L10n l) => l.t(
+    'Tap the glowing star to place the dot!',
+    'اضغط على النجمة المضيئة لوضع النقطة!',
+  );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppAudioScope.of(context).say(_prompt);
+      if (mounted) {
+        AppAudioScope.of(context).say(_prompt ?? _initialPrompt(context.l10n));
+      }
     });
   }
 
   Future<void> _handleTap(Offset localPos, Size size) async {
     if (_countingDown || _finished || size.isEmpty) return;
+    final l = context.l10n;
     final norm = Offset(localPos.dx / size.width, localPos.dy / size.height);
     final target = _current.stars[_placed];
     final dist = (norm - target).distance;
@@ -96,7 +108,10 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
         setState(() {
           _placed++;
           _lastNearMiss = null;
-          _prompt = 'Awesome! Dot placed — find the next glowing star.';
+          _prompt = l.t(
+            'Awesome! Dot placed — find the next glowing star.',
+            'رائع! ابحث عن النجمة المضيئة التالية.',
+          );
         });
         return;
       }
@@ -108,10 +123,17 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
           _round++;
           _placed = 0;
           _lastNearMiss = null;
-          _prompt = 'Amazing! Now light up ${_current.name}.';
+          _prompt = l.t(
+            'Amazing! Now light up ${_current.name(l)}.',
+            'مذهل! والآن أضئ ${_current.name(l)}.',
+          );
         });
-        AppAudioScope.of(context)
-            .say('Amazing! You completed the constellation!');
+        AppAudioScope.of(context).say(
+          l.t(
+            'Amazing! You completed the constellation!',
+            'مذهل! أكملت لوحة النجوم!',
+          ),
+        );
         return;
       }
 
@@ -164,8 +186,14 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
     setState(() {
       _lastNearMiss = norm;
       _prompt = dist <= _nearRadius
-          ? 'So close! Tap right on the glowing star.'
-          : 'Look for the bright golden ring and tap inside it.';
+          ? l.t(
+              'So close! Tap right on the glowing star.',
+              'قريب جداً! اضغط مباشرةً على النجمة المضيئة.',
+            )
+          : l.t(
+              'Look for the bright golden ring and tap inside it.',
+              'ابحث عن الحلقة الذهبية المضيئة واضغط بداخلها.',
+            );
     });
   }
 
@@ -177,7 +205,7 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
       _finished = false;
       _lastNearMiss = null;
       _accuracies.clear();
-      _prompt = 'Tap the glowing star to place the dot!';
+      _prompt = null;
     });
   }
 
@@ -185,6 +213,7 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
   Widget build(BuildContext context) {
     // Keep appDataProvider warm so saving at game completion always persists.
     ref.watch(appDataProvider);
+    final l = context.l10n;
     final stars = _accuracies.isEmpty
         ? 3
         : ((_accuracies.reduce((a, b) => a + b) / _accuracies.length) >= 0.78
@@ -193,13 +222,16 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Star Constellation'),
+        title: Text(l.t('Star Constellation', 'نجوم السماء')),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 14),
+            padding: const EdgeInsetsDirectional.only(end: 14),
             child: Center(
               child: KhattyPillBadge(
-                label: 'Sky ${_round + 1} of ${_constellations.length}',
+                label: l.t(
+                  'Sky ${_round + 1} of ${_constellations.length}',
+                  'لوحة ${_round + 1} من ${_constellations.length}',
+                ),
                 background: KhattyColors.pastelLavender,
                 foreground: KhattyColors.pastelLavenderStrong,
               ),
@@ -212,8 +244,11 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
         children: [
           if (_finished)
             GameCelebrationCard(
-              title: 'Constellations complete!',
-              subtitle: 'You lit up every star across the night sky.',
+              title: l.t('Constellations complete!', 'أكملت جميع النجوم!'),
+              subtitle: l.t(
+                'You lit up every star across the night sky.',
+                'أضأت كل النجوم في سماء الليل.',
+              ),
               stars: stars,
               onPlayAgain: _restart,
               onDone: () => Navigator.of(context).pop(),
@@ -243,7 +278,7 @@ class _StarConstellationPageState extends ConsumerState<StarConstellationPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              _prompt,
+                              _prompt ?? _initialPrompt(l),
                               key: const Key('constellation-prompt'),
                               style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(

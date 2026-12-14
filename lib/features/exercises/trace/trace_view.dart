@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/audio/app_audio.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../core/models/guide_geometry.dart';
 import '../../../core/models/stroke.dart';
 import '../../../core/theme/khatty_theme.dart';
@@ -23,7 +24,7 @@ class TraceView extends StatefulWidget {
     super.key,
     required this.template,
     this.onNext,
-    this.nextLabel = 'Copy it',
+    this.nextLabel,
     this.onFinished,
   });
 
@@ -31,7 +32,7 @@ class TraceView extends StatefulWidget {
 
   /// When set, a finished trace offers [nextLabel] to move on.
   final VoidCallback? onNext;
-  final String nextLabel;
+  final String? nextLabel;
 
   /// Called once each time the letter is completed, with what was written
   /// (in canvas line units), its score and how many strokes were rejected.
@@ -95,9 +96,10 @@ class _TraceViewState extends State<TraceView>
   /// Reads the message aloud when it changes. While the pen is down and
   /// all is well, stays quiet: only mistakes interrupt the writing.
   void _speak() {
+    final l = context.l10n;
     final text = _complete && _score != null
-        ? 'Well done! ${ScoreCard.tipText(_score!.tip, hasDescender: _shape.bounds!.$4 > 0.2)}'
-        : _message;
+        ? '${l.t('Well done!', 'أحسنت!')} ${ScoreCard.tipText(_score!.tip, hasDescender: _shape.bounds!.$4 > 0.2, language: l.language)}'
+        : _message(l);
     if (text == _spoken) return;
     if (_controller.isWriting && _live == TraceIssue.none) return;
     _spoken = text;
@@ -151,32 +153,54 @@ class _TraceViewState extends State<TraceView>
     _controller.clear(); // notifies → _onChange rebuilds
   }
 
-  String get _message {
+  String _message(L10n l) {
     if (_complete) {
       return switch (_mistakes) {
-        0 => 'Well done!',
-        1 => 'Well done! (1 retry)',
-        _ => 'Well done! ($_mistakes retries)',
+        0 => l.t('Well done!', 'أحسنت!'),
+        1 => l.t('Well done! (1 retry)', 'أحسنت! (محاولة إضافية واحدة)'),
+        _ => l.t(
+          'Well done! ($_mistakes retries)',
+          'أحسنت! ($_mistakes محاولات)',
+        ),
       };
     }
     final next = _accepted + 1;
     final issue = _live != TraceIssue.none ? _live : _rejectedIssue;
     return switch (issue) {
-      TraceIssue.wrongStart => 'Start at dot $next',
-      TraceIssue.wrongOrder => 'Not yet: start with stroke $next',
-      TraceIssue.wrongDirection => 'Go the other way: follow the arrow',
-      TraceIssue.offPath => 'Stay on the dotted line',
-      TraceIssue.tooShort => 'Keep going to the end of the line',
+      TraceIssue.wrongStart => l.t(
+        'Start at dot $next',
+        'ابدأ من النقطة $next',
+      ),
+      TraceIssue.wrongOrder => l.t(
+        'Not yet: start with stroke $next',
+        'ليس بعد: ابدأ بالخطوة $next',
+      ),
+      TraceIssue.wrongDirection => l.t(
+        'Go the other way: follow the arrow',
+        'اتجه بالجهة الأخرى: اتبع السهم',
+      ),
+      TraceIssue.offPath => l.t(
+        'Stay on the dotted line',
+        'ابقَ على الخط المنقّط',
+      ),
+      TraceIssue.tooShort => l.t(
+        'Keep going to the end of the line',
+        'أكمل حتى نهاية الخط',
+      ),
       _ =>
         _accepted == 0
-            ? 'Start at dot 1 and follow the arrow'
-            : 'Good! Now stroke $next',
+            ? l.t(
+                'Start at dot 1 and follow the arrow',
+                'ابدأ من النقطة ١ واتبع السهم',
+              )
+            : l.t('Good! Now stroke $next', 'رائع! والآن الخطوة $next'),
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
     const warning = KhattyColors.amber;
     final hasIssue =
         !_complete && (_live != TraceIssue.none || _rejectedIssue != null);
@@ -209,7 +233,7 @@ class _TraceViewState extends State<TraceView>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _message,
+                    _message(l),
                     key: const Key('trace-message'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: messageColor,
@@ -283,12 +307,12 @@ class _TraceViewState extends State<TraceView>
             builder: (context, _) => Row(
               children: [
                 IconButton(
-                  tooltip: 'Undo (Ctrl+Z)',
+                  tooltip: l.t('Undo (Ctrl+Z)', 'تراجع'),
                   icon: const Icon(Icons.undo),
                   onPressed: _controller.canUndo ? _controller.undo : null,
                 ),
                 IconButton(
-                  tooltip: 'Clear',
+                  tooltip: l.clear,
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _controller.isEmpty ? null : _restart,
                 ),
@@ -303,13 +327,15 @@ class _TraceViewState extends State<TraceView>
                         OutlinedButton.icon(
                           onPressed: _restart,
                           icon: const Icon(Icons.replay),
-                          label: const Text('Trace again'),
+                          label: Text(l.t('Trace again', 'تتبّع مرة أخرى')),
                         ),
                       if (_complete && widget.onNext != null)
                         FilledButton.icon(
                           onPressed: widget.onNext,
                           icon: const Icon(Icons.arrow_forward),
-                          label: Text(widget.nextLabel),
+                          label: Text(
+                            widget.nextLabel ?? l.t('Copy it', 'انسخه'),
+                          ),
                         ),
                     ],
                   ),

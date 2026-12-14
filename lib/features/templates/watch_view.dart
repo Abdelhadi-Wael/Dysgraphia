@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/khatty_theme.dart';
 import 'letter_template_view.dart';
 import 'letter_templates.dart';
@@ -13,13 +14,13 @@ class WatchView extends StatefulWidget {
     super.key,
     required this.template,
     required this.onNext,
-    this.nextLabel = 'Trace it',
+    this.nextLabel,
     this.intro,
   });
 
   final LetterTemplate template;
   final VoidCallback onNext;
-  final String nextLabel;
+  final String? nextLabel;
 
   /// Spoken when the view opens; by default it names the letter or shape.
   final String? intro;
@@ -36,17 +37,23 @@ class _WatchViewState extends State<WatchView>
     duration: _timeline.total,
   )..forward();
 
-  String get _intro =>
+  String _intro(L10n l) =>
       widget.intro ??
       (widget.template.isShape
-          ? 'Watch how to draw ${widget.template.label.toLowerCase()}.'
-          : 'Watch how to write the letter ${widget.template.letter}.');
+          ? l.t(
+              'Watch how to draw ${widget.template.label.toLowerCase()}.',
+              'شاهد كيف نرسم ${l.warmUpLabel(widget.template.letter, widget.template.label)}.',
+            )
+          : l.t(
+              'Watch how to write the letter ${widget.template.letter}.',
+              'شاهد كيف نكتب ${widget.template.label}.',
+            ));
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppAudioScope.of(context).say(_intro);
+      if (mounted) AppAudioScope.of(context).say(_intro(context.l10n));
     });
   }
 
@@ -58,11 +65,14 @@ class _WatchViewState extends State<WatchView>
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Watch how to ${widget.template.verb} it',
+          widget.template.isShape
+              ? l.t('Watch how to draw it', 'شاهد كيف نرسمه')
+              : l.t('Watch how to write it', 'شاهد كيف نكتبه'),
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(color: KhattyColors.childInk),
         ),
@@ -99,15 +109,15 @@ class _WatchViewState extends State<WatchView>
             OutlinedButton.icon(
               onPressed: () {
                 _animation.forward(from: 0);
-                AppAudioScope.of(context).say(_intro);
+                AppAudioScope.of(context).say(_intro(l));
               },
               icon: const Icon(Icons.replay),
-              label: const Text('Watch again'),
+              label: Text(l.t('Watch again', 'شاهد مرة أخرى')),
             ),
             FilledButton.icon(
               onPressed: widget.onNext,
               icon: const Icon(Icons.arrow_forward),
-              label: Text(widget.nextLabel),
+              label: Text(widget.nextLabel ?? l.t('Trace it', 'تتبّعه')),
             ),
           ],
         ),

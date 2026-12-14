@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
@@ -31,10 +32,13 @@ class GamesHubPage extends ConsumerWidget {
     final p = data?.current;
     if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
-    final current = currentChallenge(h);
-    final level = current?.level ?? journeyLevels.last;
-    final copiedCount = bestStars(h).length;
-    final wordsDone = bestStarsFor(h, practiceWords.keys).length;
+    final lang = p.language;
+    final l = context.l10n;
+    final current = currentChallenge(h, language: lang);
+    final level = current?.level ?? journeyLevelsFor(lang).last;
+    final copiedCount = bestStars(h, language: lang).length;
+    final totalLetters = letterCountFor(lang);
+    final wordsDone = bestStarsFor(h, practiceWordsFor(lang).keys).length;
     final bridgePlays = h.attempts
         .where((a) => a.letter == RiverBridgePage.gameId)
         .length;
@@ -63,10 +67,12 @@ class GamesHubPage extends ConsumerWidget {
                   onSwitchToParent: onSwitchToParent,
                 ),
                 const SizedBox(height: 14),
-                const KhattyHeroBanner(
-                  title: 'What shall we play today?',
-                  subtitle:
-                      'Pick an activity and start the adventure with Qalloum.',
+                KhattyHeroBanner(
+                  title: l.t('What shall we play today?', 'ماذا نلعب اليوم؟'),
+                  subtitle: l.t(
+                    'Pick an activity and start the adventure with Qalloum.',
+                    'اختر لعبة وابدأ المغامرة مع قلّوم.',
+                  ),
                   pose: QalloumPose.wave,
                   mascotHeight: 102,
                   background: KhattyColors.pastelPeach,
@@ -76,11 +82,17 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-river-bridge'),
                   background: KhattyColors.pastelSky,
                   playColor: KhattyColors.pastelSkyStrong,
-                  title: 'River Bridge',
-                  subtitle: 'Follow the glowing dot with steady hands',
+                  title: l.t('River Bridge', 'جسر النهر'),
+                  subtitle: l.t(
+                    'Follow the glowing dot with steady hands',
+                    'اتبع النقطة المضيئة بيد ثابتة',
+                  ),
                   badge: bridgePlays == 0
-                      ? '3 bridges'
-                      : '$bridgePlays ${bridgePlays == 1 ? 'play' : 'plays'}',
+                      ? l.t('3 bridges', '٣ جسور')
+                      : l.t(
+                          '$bridgePlays ${bridgePlays == 1 ? 'play' : 'plays'}',
+                          '$bridgePlays محاولات',
+                        ),
                   illustration: SvgPicture.asset(
                     'assets/illustrations/game_river_bridge.svg',
                     fit: BoxFit.contain,
@@ -92,11 +104,17 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-star-constellation'),
                   background: KhattyColors.pastelLavender,
                   playColor: KhattyColors.pastelLavenderStrong,
-                  title: 'Star Constellation',
-                  subtitle: 'Place glowing dots right on the stars',
+                  title: l.t('Star Constellation', 'نجوم السماء'),
+                  subtitle: l.t(
+                    'Place glowing dots right on the stars',
+                    'ضع النقاط المضيئة على النجوم',
+                  ),
                   badge: starPlays == 0
-                      ? '3 skies'
-                      : '$starPlays ${starPlays == 1 ? 'play' : 'plays'}',
+                      ? l.t('3 skies', '٣ لوحات')
+                      : l.t(
+                          '$starPlays ${starPlays == 1 ? 'play' : 'plays'}',
+                          '$starPlays محاولات',
+                        ),
                   illustration: SvgPicture.asset(
                     'assets/illustrations/game_star_constellation.svg',
                     fit: BoxFit.contain,
@@ -108,11 +126,14 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-pinch-it'),
                   background: KhattyColors.starSoft,
                   playColor: KhattyColors.amber,
-                  title: 'Pinch It',
-                  subtitle: 'Touch your thumb to the matching finger',
+                  title: l.t('Pinch It', 'اقرصها'),
+                  subtitle: l.t(
+                    'Touch your thumb to the matching finger',
+                    'المس إبهامك بالإصبع المطابق للّون',
+                  ),
                   badge: bestPinch == null
-                      ? 'Hand warm-up'
-                      : 'Best: $bestPinch',
+                      ? l.t('Hand warm-up', 'إحماء الأصابع')
+                      : l.t('Best: $bestPinch', 'الأفضل: $bestPinch'),
                   illustration: const Padding(
                     padding: EdgeInsets.all(4),
                     child: HandPicture(),
@@ -124,10 +145,15 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-writing'),
                   background: KhattyColors.pastelMint,
                   playColor: KhattyColors.pastelMintStrong,
-                  title: 'Writing Adventure',
-                  subtitle: 'Write with Qalloum and climb levels',
-                  badge: 'Level ${level.id}',
-                  illustration: const _WritingIllustration(),
+                  title: l.t('Writing Adventure', 'مغامرة الكتابة'),
+                  subtitle: l.t(
+                    'Write with Qalloum and climb levels',
+                    'اكتب مع قلّوم وتقدّم في المستويات',
+                  ),
+                  badge: l.t('Level ${level.id}', 'المستوى ${level.id}'),
+                  illustration: _WritingIllustration(
+                    sampleLetter: lang.isArabic ? 'أ' : 'a',
+                  ),
                   onTap: () => push(const JourneyPage()),
                 ),
                 const SizedBox(height: 14),
@@ -135,9 +161,15 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-letters'),
                   background: KhattyColors.pastelPeach,
                   playColor: KhattyColors.amber,
-                  title: 'Letters & Warm-ups',
-                  subtitle: 'Trace shapes and letters step by step',
-                  badge: '$copiedCount of 26 letters',
+                  title: l.t('Letters & Warm-ups', 'الحروف والإحماء'),
+                  subtitle: l.t(
+                    'Trace shapes and letters step by step',
+                    'تتبّع الأشكال والحروف خطوة بخطوة',
+                  ),
+                  badge: l.t(
+                    '$copiedCount of $totalLetters letters',
+                    '$copiedCount من $totalLetters حرفاً',
+                  ),
                   illustration: SvgPicture.asset(
                     'assets/illustrations/game_writing.svg',
                     fit: BoxFit.contain,
@@ -149,9 +181,14 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-words'),
                   background: KhattyColors.childSky,
                   playColor: KhattyColors.primary,
-                  title: 'Word Builder',
-                  subtitle: 'Write short words and earn stars',
-                  badge: wordsDone == 0 ? 'Level 1' : '$wordsDone words done',
+                  title: l.t('Word Builder', 'بناء الكلمات'),
+                  subtitle: l.t(
+                    'Write short words and earn stars',
+                    'اكتب كلمات قصيرة واجمع النجوم',
+                  ),
+                  badge: wordsDone == 0
+                      ? l.t('Level 1', 'المستوى ١')
+                      : l.t('$wordsDone words done', '$wordsDone كلمات'),
                   illustration: SvgPicture.asset(
                     'assets/illustrations/game_new_adventure.svg',
                     fit: BoxFit.contain,
@@ -254,7 +291,9 @@ class _ActivityCard extends StatelessWidget {
 
 /// White letter card + Figma pencil SVG matching the first card of S-13.
 class _WritingIllustration extends StatelessWidget {
-  const _WritingIllustration();
+  const _WritingIllustration({this.sampleLetter = 'a'});
+
+  final String sampleLetter;
 
   @override
   Widget build(BuildContext context) {
@@ -279,9 +318,9 @@ class _WritingIllustration extends StatelessWidget {
               ],
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'a',
-              style: TextStyle(
+            child: Text(
+              sampleLetter,
+              style: const TextStyle(
                 fontFamily: KhattyTheme.fontFamily,
                 fontSize: 38,
                 fontWeight: FontWeight.w700,

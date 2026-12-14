@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/audio/app_audio.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/models/stroke.dart';
 import '../../../core/theme/khatty_theme.dart';
@@ -59,7 +60,7 @@ class _CopyViewState extends State<CopyView> {
     super.initState();
     _reset();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppAudioScope.of(context).say(_message);
+      if (mounted) AppAudioScope.of(context).say(_message(context.l10n));
     });
   }
 
@@ -87,20 +88,25 @@ class _CopyViewState extends State<CopyView> {
     });
     widget.onChecked?.call(drawing, score);
     final audio = AppAudioScope.of(context);
-    final tip = ScoreCard.tipText(score.tip, hasDescender: _hasDescender);
+    final l = context.l10n;
+    final tip = ScoreCard.tipText(
+      score.tip,
+      hasDescender: _hasDescender,
+      language: l.language,
+    );
     if (_finished) {
       audio.play(Sfx.success);
-      audio.say('$tip All done!');
+      audio.say('$tip ${l.t('All done!', 'أحسنت! انتهيت!')}');
     } else {
       audio.play(Sfx.star);
-      audio.say('$tip $_message.');
+      audio.say('$tip ${_message(l)}.');
     }
   }
 
   void _again() {
     final old = _boxes;
     setState(_reset);
-    AppAudioScope.of(context).say(_message);
+    AppAudioScope.of(context).say(_message(context.l10n));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final b in old) {
         b.dispose();
@@ -110,16 +116,35 @@ class _CopyViewState extends State<CopyView> {
 
   LetterScore? get _latest => _active == 0 ? null : _scores[_active - 1];
 
-  String get _message {
+  String _message(L10n l) {
     if (_finished) {
       final best = _scores.map((s) => s!.stars).reduce((a, b) => a > b ? a : b);
-      return 'All done! Best: ${'★' * best}';
+      return l.t(
+        'All done! Best: ${'★' * best}',
+        'أحسنت! الأفضل: ${'★' * best}',
+      );
     }
     if (_active == 0) {
       final t = widget.template;
-      return 'Look at the ${t.noun}, then ${t.verb} it in box 1';
+      return t.isShape
+          ? l.t(
+              'Look at the shape, then draw it in box 1',
+              'انظر إلى الشكل ثم ارسمه في المربع ١',
+            )
+          : l.t(
+              'Look at the letter, then write it in box 1',
+              'انظر إلى الحرف ثم اكتبه في المربع ١',
+            );
     }
-    return 'Now ${widget.template.verb} it again in box ${_active + 1}';
+    return widget.template.isShape
+        ? l.t(
+            'Now draw it again in box ${_active + 1}',
+            'والآن ارسمه مرة أخرى في المربع ${_active + 1}',
+          )
+        : l.t(
+            'Now write it again in box ${_active + 1}',
+            'والآن اكتبه مرة أخرى في المربع ${_active + 1}',
+          );
   }
 
   @override
@@ -170,8 +195,9 @@ class _CopyViewState extends State<CopyView> {
   /// attempts strip, to leave the height to the boxes.
   Widget _header(bool wide) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final message = Text(
-      _message,
+      _message(l),
       key: const Key('copy-message'),
       style: text.titleMedium,
       maxLines: 2,
@@ -183,7 +209,10 @@ class _CopyViewState extends State<CopyView> {
         children: [
           SizedBox(
             height: 48,
-            child: Align(alignment: Alignment.centerLeft, child: message),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: message,
+            ),
           ),
           _scoreSlot(),
         ],
@@ -229,7 +258,10 @@ class _CopyViewState extends State<CopyView> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Check your writing to earn stars',
+                        context.l10n.t(
+                          'Check your writing to earn stars',
+                          'تحقّق من كتابتك لتحصل على النجوم',
+                        ),
                         style: TextStyle(color: scheme.outline),
                       ),
                     ),
@@ -262,9 +294,10 @@ class _CopyViewState extends State<CopyView> {
         final side = sideW >= stackW;
         final w = (side ? sideW : stackW).clamp(0.0, double.infinity);
 
+        final l = context.l10n;
         final model = _panel(
           width: w,
-          label: 'Look',
+          label: l.t('Look', 'النموذج'),
           child: Card(
             color: KhattyColors.childPaper,
             clipBehavior: Clip.antiAlias,
@@ -285,8 +318,14 @@ class _CopyViewState extends State<CopyView> {
         final writing = _panel(
           width: w,
           label: _finished
-              ? 'Box ${i + 1} of ${widget.attempts}'
-              : 'Box ${i + 1} of ${widget.attempts}: write here',
+              ? l.t(
+                  'Box ${i + 1} of ${widget.attempts}',
+                  'المربع ${i + 1} من ${widget.attempts}',
+                )
+              : l.t(
+                  'Box ${i + 1} of ${widget.attempts}: write here',
+                  'المربع ${i + 1} من ${widget.attempts}: اكتب هنا',
+                ),
           child: Card(
             color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
@@ -312,7 +351,13 @@ class _CopyViewState extends State<CopyView> {
             : [model, const SizedBox(width: gap), writing];
         return Center(
           child: side
-              ? Row(mainAxisSize: MainAxisSize.min, children: sideChildren)
+              ? Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: sideChildren,
+                  ),
+                )
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -400,6 +445,7 @@ class _CopyViewState extends State<CopyView> {
   }
 
   Widget _buttons({required bool vertical}) {
+    final l = context.l10n;
     if (_finished) {
       // Wraps onto two lines on narrow screens; a column in landscape.
       return Wrap(
@@ -413,18 +459,18 @@ class _CopyViewState extends State<CopyView> {
             FilledButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Copy again'),
+              label: Text(l.t('Copy again', 'انسخ مرة أخرى')),
             )
           else ...[
             OutlinedButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Copy again'),
+              label: Text(l.t('Copy again', 'انسخ مرة أخرى')),
             ),
             FilledButton.icon(
               onPressed: widget.onNext,
               icon: const Icon(Icons.arrow_forward),
-              label: Text(widget.nextLabel ?? 'Next'),
+              label: Text(widget.nextLabel ?? l.next),
             ),
           ],
         ],
@@ -435,19 +481,19 @@ class _CopyViewState extends State<CopyView> {
       listenable: c,
       builder: (context, _) {
         final undo = IconButton(
-          tooltip: 'Undo (Ctrl+Z)',
+          tooltip: l.t('Undo (Ctrl+Z)', 'تراجع'),
           icon: const Icon(Icons.undo),
           onPressed: c.canUndo ? c.undo : null,
         );
         final clear = IconButton(
-          tooltip: 'Clear',
+          tooltip: l.clear,
           icon: const Icon(Icons.delete_outline),
           onPressed: c.isEmpty ? null : c.clear,
         );
         final check = FilledButton.icon(
           onPressed: c.drawing.isEmpty ? null : _check,
           icon: const Icon(Icons.check),
-          label: const Text('Check'),
+          label: Text(l.check),
         );
         return vertical
             ? Column(

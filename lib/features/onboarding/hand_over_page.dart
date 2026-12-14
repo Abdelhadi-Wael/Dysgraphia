@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
@@ -24,6 +25,7 @@ class HandOverPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -41,7 +43,7 @@ class HandOverPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Ready to play?',
+                            l.t('Ready to play?', 'جاهزون للّعب؟'),
                             style: text.headlineSmall?.copyWith(
                               color: KhattyColors.childInk,
                               fontWeight: FontWeight.w700,
@@ -49,7 +51,10 @@ class HandOverPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Hand the device to ${profile.name} and sit nearby.',
+                            l.t(
+                              'Hand the device to ${profile.name} and sit nearby.',
+                              'سلّم الجهاز إلى ${profile.name} واجلس بالقرب منه.',
+                            ),
                             style: text.bodyMedium?.copyWith(
                               color: KhattyColors.textMuted,
                             ),
@@ -110,19 +115,28 @@ class HandOverPage extends StatelessWidget {
                       _TipRow(
                         color: KhattyColors.success,
                         bg: KhattyColors.successSoft,
-                        text: 'Sit beside ${profile.name} without intervening',
+                        text: l.t(
+                          'Sit beside ${profile.name} without intervening',
+                          'اجلس بجانب ${profile.name} بهدوء دون تدخّل',
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      const _TipRow(
+                      _TipRow(
                         color: KhattyColors.primary,
                         bg: KhattyColors.primarySoft,
-                        text: 'Let them guide the pen or finger on their own',
+                        text: l.t(
+                          'Let them guide the pen or finger on their own',
+                          'دعه يوجّه القلم أو إصبعه بنفسه',
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      const _TipRow(
+                      _TipRow(
                         color: KhattyColors.pastelLavenderStrong,
                         bg: KhattyColors.pastelLavender,
-                        text: 'Keep distractions nearby to a minimum',
+                        text: l.t(
+                          'Keep distractions nearby to a minimum',
+                          'اجعل المكان هادئاً وبعيداً عن المشتّتات',
+                        ),
                       ),
                     ],
                   ),
@@ -134,7 +148,7 @@ class HandOverPage extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(56),
                   ),
-                  child: const Text("Ready, let's start!"),
+                  child: Text(l.t("Ready, let's start!", 'جاهز، لنبدأ!')),
                 ),
                 if (onBack != null) ...[
                   const SizedBox(height: 10),
@@ -144,7 +158,7 @@ class HandOverPage extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    child: const Text('Back'),
+                    child: Text(l.back),
                   ),
                 ],
               ],

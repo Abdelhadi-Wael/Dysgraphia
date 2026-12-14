@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../i18n/app_language.dart';
 import '../models/history.dart';
 import '../models/profile.dart';
 import '../storage/progress_store.dart';
@@ -179,3 +180,23 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
 final appDataProvider = AsyncNotifierProvider<AppDataNotifier, AppData>(
   AppDataNotifier.new,
 );
+
+/// Device-level / pre-profile language selection (used on Onboarding, Consent,
+/// and Profile Picker before a learner profile is active).
+class AppLanguageNotifier extends Notifier<AppLanguage> {
+  @override
+  AppLanguage build() => AppLanguage.en;
+
+  void set(AppLanguage language) => state = language;
+}
+
+final appLanguageProvider = NotifierProvider<AppLanguageNotifier, AppLanguage>(
+  AppLanguageNotifier.new,
+);
+
+/// Effective UI & curriculum language: follows the active learner profile when
+/// one is selected, otherwise the pre-profile [appLanguageProvider] toggle.
+final effectiveLanguageProvider = Provider<AppLanguage>((ref) {
+  final profile = ref.watch(appDataProvider).value?.current;
+  return profile?.language ?? ref.watch(appLanguageProvider);
+});

@@ -1,3 +1,5 @@
+import '../../core/i18n/app_language.dart';
+import 'arabic_letter_templates.dart';
 import 'letter_templates.dart';
 import 'template_builder.dart';
 
@@ -79,6 +81,11 @@ List<LetterTemplate> _shapes() => [
   ),
 ];
 
-/// Any template by id: a letter ("a") or a warm-up shape.
+/// Any template by id: an English letter ("a"), an Arabic letter ("ب"), or a
+/// warm-up shape.
 LetterTemplate templateFor(String id) =>
-    latinLowercase[id] ?? warmUpShapes[id]!;
+    latinLowercase[id] ?? arabicLetters[id] ?? warmUpShapes[id]!;
+
+/// All letter templates for [language], in alphabet order.
+Map<String, LetterTemplate> lettersFor(AppLanguage language) =>
+    language.isArabic ? arabicLetters : latinLowercase;

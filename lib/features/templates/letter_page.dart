@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/fit_or_scroll.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/models/stroke.dart';
 import '../exercises/copy/copy_view.dart';
@@ -44,9 +45,14 @@ class _LetterPageState extends State<LetterPage> {
 
   void _go(LetterStep step) => setState(() => _step = step);
 
-  String get _nextLabel {
+  String _nextLabel(L10n l) {
     final next = templateFor(widget.queue.first);
-    return next.isShape ? 'Next: ${next.label}' : 'Next letter: ${next.letter}';
+    return next.isShape
+        ? l.t(
+            'Next: ${l.warmUpLabel(next.letter, next.label)}',
+            'التالي: ${l.warmUpLabel(next.letter, next.label)}',
+          )
+        : l.t('Next letter: ${next.letter}', 'الحرف التالي: ${next.letter}');
   }
 
   void _report(
@@ -71,12 +77,16 @@ class _LetterPageState extends State<LetterPage> {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final l = context.l10n;
+    final title = _template.isShape
+        ? l.warmUpLabel(_template.letter, _template.label)
+        : _template.label;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_template.label),
+        title: Text(title),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: SegmentedButton<LetterStep>(
               key: const Key('letter-steps'),
               showSelectedIcon: false,
@@ -85,17 +95,17 @@ class _LetterPageState extends State<LetterPage> {
                 ButtonSegment(
                   value: LetterStep.watch,
                   icon: narrow ? null : const Icon(Icons.play_circle_outline),
-                  label: const Text('Watch'),
+                  label: Text(l.t('Watch', 'شاهد')),
                 ),
                 ButtonSegment(
                   value: LetterStep.trace,
                   icon: narrow ? null : const Icon(Icons.gesture),
-                  label: const Text('Trace'),
+                  label: Text(l.t('Trace', 'تتبّع')),
                 ),
                 ButtonSegment(
                   value: LetterStep.copy,
                   icon: narrow ? null : const Icon(Icons.edit),
-                  label: const Text('Copy'),
+                  label: Text(l.t('Copy', 'انسخ')),
                 ),
               ],
               selected: {_step},
@@ -128,7 +138,7 @@ class _LetterPageState extends State<LetterPage> {
               template: _template,
               onChecked: (drawing, score) =>
                   _report(PracticeKind.copy, drawing, score),
-              nextLabel: widget.queue.isEmpty ? null : _nextLabel,
+              nextLabel: widget.queue.isEmpty ? null : _nextLabel(l),
               onNext: widget.queue.isEmpty ? null : _nextLetter,
             ),
           },
