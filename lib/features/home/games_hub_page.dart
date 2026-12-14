@@ -9,6 +9,9 @@ import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
 import '../assessment/assessment_page.dart';
+import '../assessment/assessment_scorer.dart';
+import '../games/river_bridge_page.dart';
+import '../games/star_constellation_page.dart';
 import '../journey/journey.dart';
 import '../journey/journey_page.dart';
 import '../letters/letters_page.dart';
@@ -34,6 +37,12 @@ class GamesHubPage extends ConsumerWidget {
     final level = current?.level ?? journeyLevels.last;
     final copiedCount = bestStars(h).length;
     final wordsDone = bestStarsFor(h, practiceWords.keys).length;
+    final bridgePlays = h.attempts
+        .where((a) => a.letter == RiverBridgePage.gameId)
+        .length;
+    final starPlays = h.attempts
+        .where((a) => a.letter == StarConstellationPage.gameId)
+        .length;
 
     void push(Widget page) =>
         Navigator.of(context)
@@ -74,14 +83,46 @@ class GamesHubPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 _ActivityCard(
-                  key: const Key('hub-card-letters'),
+                  key: const Key('hub-card-river-bridge'),
                   background: KhattyColors.pastelSky,
                   playColor: KhattyColors.pastelSkyStrong,
+                  title: 'River Bridge',
+                  subtitle: 'Follow the glowing dot with steady hands',
+                  badge: bridgePlays == 0
+                      ? '3 bridges'
+                      : '$bridgePlays ${bridgePlays == 1 ? 'play' : 'plays'}',
+                  illustration: SvgPicture.asset(
+                    'assets/illustrations/game_river_bridge.svg',
+                    fit: BoxFit.contain,
+                  ),
+                  onTap: () => push(const RiverBridgePage()),
+                ),
+                const SizedBox(height: 14),
+                _ActivityCard(
+                  key: const Key('hub-card-star-constellation'),
+                  background: KhattyColors.pastelLavender,
+                  playColor: KhattyColors.pastelLavenderStrong,
+                  title: 'Star Constellation',
+                  subtitle: 'Place glowing dots right on the stars',
+                  badge: starPlays == 0
+                      ? '3 skies'
+                      : '$starPlays ${starPlays == 1 ? 'play' : 'plays'}',
+                  illustration: SvgPicture.asset(
+                    'assets/illustrations/game_star_constellation.svg',
+                    fit: BoxFit.contain,
+                  ),
+                  onTap: () => push(const StarConstellationPage()),
+                ),
+                const SizedBox(height: 14),
+                _ActivityCard(
+                  key: const Key('hub-card-letters'),
+                  background: KhattyColors.pastelMint,
+                  playColor: KhattyColors.pastelMintStrong,
                   title: 'Letters & Warm-ups',
                   subtitle: 'Trace shapes and letters step by step',
                   badge: '$copiedCount of 26 letters',
                   illustration: SvgPicture.asset(
-                    'assets/illustrations/game_river_bridge.svg',
+                    'assets/illustrations/game_writing.svg',
                     fit: BoxFit.contain,
                   ),
                   onTap: () => push(const LettersPage()),
@@ -89,13 +130,13 @@ class GamesHubPage extends ConsumerWidget {
                 const SizedBox(height: 14),
                 _ActivityCard(
                   key: const Key('hub-card-words'),
-                  background: KhattyColors.pastelLavender,
-                  playColor: KhattyColors.pastelLavenderStrong,
+                  background: KhattyColors.childSky,
+                  playColor: KhattyColors.primary,
                   title: 'Word Builder',
                   subtitle: 'Write short words and earn stars',
                   badge: wordsDone == 0 ? 'Level 1' : '$wordsDone words done',
                   illustration: SvgPicture.asset(
-                    'assets/illustrations/game_star_constellation.svg',
+                    'assets/illustrations/game_new_adventure.svg',
                     fit: BoxFit.contain,
                   ),
                   onTap: () => push(const WordHubPage()),
@@ -117,17 +158,22 @@ class GamesHubPage extends ConsumerWidget {
                   onTap: () => push(
                     AssessmentPage(
                       participant: p.researchCode,
-                      onSaved: (result, file) => ref
-                          .read(appDataProvider.notifier)
-                          .addCheck(
-                            CheckRecord(
-                              tasks: result.tasks.length,
-                              skipped: result.tasks
-                                  .where((t) => t.skipped)
-                                  .length,
-                              file: file?.path,
-                            ),
-                          ),
+                      onSaved: (result, file) {
+                        final scored = const AssessmentScorer().score(result);
+                        ref
+                            .read(appDataProvider.notifier)
+                            .addCheck(
+                              CheckRecord(
+                                tasks: result.tasks.length,
+                                skipped: result.tasks
+                                    .where((t) => t.skipped)
+                                    .length,
+                                file: file?.path,
+                                overallScore: scored.overall,
+                                taskScores: scored.taskScores,
+                              ),
+                            );
+                      },
                     ),
                   ),
                 ),

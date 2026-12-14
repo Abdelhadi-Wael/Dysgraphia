@@ -10,6 +10,8 @@ import 'package:dysgraphia_app/features/assessment/assessment_page.dart';
 import 'package:dysgraphia_app/features/assessment/assessment_task.dart';
 import 'package:dysgraphia_app/features/dev/dev_tools_page.dart';
 import 'package:dysgraphia_app/features/exercises/trace/trace_view.dart';
+import 'package:dysgraphia_app/features/games/river_bridge_page.dart';
+import 'package:dysgraphia_app/features/games/star_constellation_page.dart';
 import 'package:dysgraphia_app/features/home/main_shell.dart';
 import 'package:dysgraphia_app/features/journey/challenge_page.dart';
 import 'package:dysgraphia_app/features/journey/journey.dart';
@@ -103,6 +105,8 @@ void main() {
       ],
     ),
     'main tabs': () => const _Shell(),
+    'river bridge': () => const RiverBridgePage(),
+    'star constellation': () => const StarConstellationPage(),
     'word hub': () => const WordHubPage(),
     'child rewards': () => RewardsPage(onSwitchToParent: () {}),
     'child profile': () => ChildProfilePage(onSwitchToParent: () {}),

@@ -107,7 +107,11 @@ class ProgressPage extends ConsumerWidget {
                             child: Padding(
                               padding: const EdgeInsets.all(4),
                               child: FittedBox(
-                                child: Text(a.letter.replaceFirst('word-', '')),
+                                child: Text(
+                                  a.letter
+                                      .replaceFirst('word-', '')
+                                      .replaceFirst('game-', ''),
+                                ),
                               ),
                             ),
                           ),
@@ -115,6 +119,7 @@ class ProgressPage extends ConsumerWidget {
                             PracticeKind.copy => 'Copied',
                             PracticeKind.trace => 'Traced',
                             PracticeKind.word => 'Wrote a word',
+                            PracticeKind.game => 'Played a game',
                           }),
                           subtitle: Text(formatWhen(a.at)),
                           trailing: KhattyStarRow(

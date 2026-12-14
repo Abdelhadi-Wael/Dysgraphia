@@ -45,6 +45,7 @@ Future<void> _launch(WidgetTester tester, MemoryStore store) async {
       child: const DysgraphiaApp(),
     ),
   );
+  await tester.pump(const Duration(milliseconds: 1300));
   await tester.pumpAndSettle();
 }
 
@@ -122,7 +123,10 @@ Future<void> _openParentSettings(WidgetTester tester) async {
 
 /// Opens the Writing Adventure (Journey) screen from the Games Hub.
 Future<void> _openJourney(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('hub-card-writing')));
+  final card = find.byKey(const Key('hub-card-writing'));
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
@@ -263,6 +267,12 @@ void main() {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-card-words')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const Key('hub-card-words')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hub-card-words')));
     await tester.pumpAndSettle();
     expect(find.text('Build short words'), findsOneWidget);
@@ -434,6 +444,12 @@ void main() {
   ) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-card-letters')),
+      200,
+    );
+    await tester.ensureVisible(find.byKey(const Key('hub-card-letters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hub-card-letters')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('letter-tile-warmup-circle')), findsOneWidget);

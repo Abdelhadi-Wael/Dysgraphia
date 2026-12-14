@@ -54,6 +54,19 @@ int streakDays(History h, {DateTime? today}) {
 
 DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
 
+/// How many activities (attempts + checks) the learner completed today.
+int todayActivityCount(History h, {DateTime? today}) {
+  final target = _day((today ?? DateTime.now()).toLocal());
+  var count = 0;
+  for (final a in h.attempts) {
+    if (_day(a.at.toLocal()) == target) count++;
+  }
+  for (final c in h.checks) {
+    if (_day(c.at.toLocal()) == target) count++;
+  }
+  return count;
+}
+
 /// Up to [count] letters to practise today: first letters already copied
 /// that still need work (fewest stars first, least recently practised
 /// first), then new letters in [teachingOrder]. At most two "needs work"
