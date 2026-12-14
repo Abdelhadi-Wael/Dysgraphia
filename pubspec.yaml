@@ -42,6 +42,9 @@ dependencies:
   flutter_svg: ^2.6.0
   pdf: ^3.13.1
   share_plus: ^13.3.1
+  hand_detection: ^4.3.2
+  camera: ^0.12.2
+  flutter_litert: ^4.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -112,3 +115,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# hand_detection uses OpenCV (dartcv4), whose iOS build needs this target;
+# Dart only reads it from the app's own pubspec.
+hooks:
+  user_defines:
+    dartcv4:
+      ios:
+        deployment_target: '15.0'
