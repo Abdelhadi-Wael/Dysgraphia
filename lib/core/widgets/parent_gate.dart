@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n/l10n.dart';
 import '../theme/khatty_theme.dart';
 
 /// A simple adult-verification math question shown before leaving Child Mode
@@ -68,7 +69,10 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
       return;
     }
     setState(() {
-      _error = 'Not quite — try again';
+      _error = context.l10n.t(
+        'Not quite — try again',
+        'ليست صحيحة — حاول مجدداً',
+      );
       _input.clear();
       _challenge = ParentGateChallenge.random();
     });
@@ -77,6 +81,7 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Dialog(
       backgroundColor: KhattyColors.surfaceCard,
       shape: RoundedRectangleBorder(
@@ -111,14 +116,17 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Adults only',
+                          l.t('Adults only', 'للكبار فقط'),
                           style: text.titleLarge?.copyWith(
                             color: KhattyColors.childInk,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          'Solve to open Parent Mode',
+                          l.t(
+                            'Solve to open Parent Mode',
+                            'أجب للانتقال إلى وضع ولي الأمر',
+                          ),
                           style: text.bodySmall?.copyWith(
                             color: KhattyColors.textMuted,
                           ),
@@ -140,12 +148,15 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
                   border: Border.all(color: KhattyColors.surfaceBorder),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  _challenge.prompt,
-                  key: const Key('parent-gate-prompt'),
-                  style: text.headlineMedium?.copyWith(
-                    color: KhattyColors.childInk,
-                    fontWeight: FontWeight.w700,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    _challenge.prompt,
+                    key: const Key('parent-gate-prompt'),
+                    style: text.headlineMedium?.copyWith(
+                      color: KhattyColors.childInk,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -158,7 +169,7 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
                 textInputAction: TextInputAction.done,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  labelText: 'Answer',
+                  labelText: l.t('Answer', 'الإجابة'),
                   errorText: _error,
                 ),
                 onSubmitted: (_) => _submit(),
@@ -170,13 +181,13 @@ class _ParentGateDialogState extends State<_ParentGateDialog> {
                   TextButton(
                     key: const Key('parent-gate-cancel'),
                     onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text(l.cancel),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     key: const Key('parent-gate-submit'),
                     onPressed: _submit,
-                    child: const Text('Continue'),
+                    child: Text(l.t('Continue', 'متابعة')),
                   ),
                 ],
               ),

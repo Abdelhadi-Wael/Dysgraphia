@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/profiles/profile_avatar.dart';
+import '../i18n/l10n.dart';
 import '../theme/khatty_theme.dart';
 
 /// A single destination in [KhattyBottomBar].
@@ -133,6 +134,7 @@ class KhattyChildHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Row(
       children: [
         if (titleOverride == null) ...[
@@ -140,7 +142,7 @@ class KhattyChildHeader extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Hi, $name!',
+              l.hiName(name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: text.titleLarge?.copyWith(
@@ -162,7 +164,7 @@ class KhattyChildHeader extends StatelessWidget {
         const SizedBox(width: 12),
         _ModePill(
           key: const Key('switch-to-parent'),
-          label: 'Parent Mode',
+          label: l.t('Parent Mode', 'وضع ولي الأمر'),
           background: KhattyColors.surfaceCard,
           borderColor: KhattyColors.surfaceBorder,
           onTap: onSwitchToParent,
@@ -187,6 +189,7 @@ class KhattyParentHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Row(
       children: [
         Expanded(
@@ -203,7 +206,7 @@ class KhattyParentHeader extends StatelessWidget {
         const SizedBox(width: 12),
         _ModePill(
           key: const Key('switch-to-child'),
-          label: 'Child Mode',
+          label: l.childModePill,
           background: KhattyColors.star,
           onTap: onSwitchToChild,
         ),

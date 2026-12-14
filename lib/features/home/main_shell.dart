@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/parent_gate.dart';
 import '../parent/parent_results_page.dart';
@@ -35,39 +36,40 @@ class _MainShellState extends State<MainShell> {
 
   void _toChild() => setState(() => _parentMode = false);
 
-  static const _childItems = [
-    KhattyNavItem(
-      label: 'Games',
-      icon: Icons.sports_esports_outlined,
-      selectedIcon: Icons.sports_esports_rounded,
-    ),
-    KhattyNavItem(
-      label: 'My Stars',
-      icon: Icons.emoji_events_outlined,
-      selectedIcon: Icons.emoji_events_rounded,
-    ),
-    KhattyNavItem(
-      label: 'My Profile',
-      icon: Icons.person_outline,
-      selectedIcon: Icons.person,
-    ),
-  ];
-
-  static const _parentItems = [
-    KhattyNavItem(
-      label: 'Results',
-      icon: Icons.bar_chart_outlined,
-      selectedIcon: Icons.bar_chart_rounded,
-    ),
-    KhattyNavItem(
-      label: 'Settings',
-      icon: Icons.settings_outlined,
-      selectedIcon: Icons.settings_rounded,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final childItems = [
+      KhattyNavItem(
+        label: l.navGames,
+        icon: Icons.sports_esports_outlined,
+        selectedIcon: Icons.sports_esports_rounded,
+      ),
+      KhattyNavItem(
+        label: l.navMyStars,
+        icon: Icons.emoji_events_outlined,
+        selectedIcon: Icons.emoji_events_rounded,
+      ),
+      KhattyNavItem(
+        label: l.navMyProfile,
+        icon: Icons.person_outline,
+        selectedIcon: Icons.person,
+      ),
+    ];
+
+    final parentItems = [
+      KhattyNavItem(
+        label: l.navResults,
+        icon: Icons.bar_chart_outlined,
+        selectedIcon: Icons.bar_chart_rounded,
+      ),
+      KhattyNavItem(
+        label: l.navSettings,
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings_rounded,
+      ),
+    ];
+
     if (_parentMode) {
       return Scaffold(
         body: IndexedStack(
@@ -78,7 +80,7 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         bottomNavigationBar: KhattyBottomBar(
-          items: _parentItems,
+          items: parentItems,
           selectedIndex: _parentTab,
           onSelect: (i) => setState(() => _parentTab = i),
         ),
@@ -98,7 +100,7 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       bottomNavigationBar: KhattyBottomBar(
-        items: _childItems,
+        items: childItems,
         selectedIndex: _childTab,
         onSelect: (i) => setState(() => _childTab = i),
       ),

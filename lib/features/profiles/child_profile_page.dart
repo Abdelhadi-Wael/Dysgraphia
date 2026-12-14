@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
@@ -21,6 +22,7 @@ class ChildProfilePage extends ConsumerWidget {
     final p = data?.current;
     if (p == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -33,7 +35,7 @@ class ChildProfilePage extends ConsumerWidget {
                 KhattyChildHeader(
                   name: p.name,
                   avatar: p.avatar,
-                  titleOverride: 'My Profile',
+                  titleOverride: l.navMyProfile,
                   onSwitchToParent: onSwitchToParent,
                 ),
                 const SizedBox(height: 16),
@@ -60,7 +62,7 @@ class ChildProfilePage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Khatty Champion',
+                        l.t('Khatty Champion', 'بطل خطي'),
                         style: text.bodyLarge?.copyWith(
                           color: KhattyColors.textMuted,
                         ),
@@ -76,7 +78,7 @@ class ChildProfilePage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Change your character',
+                        l.t('Change your character', 'اختر شخصيتك المفضّلة'),
                         style: text.titleMedium?.copyWith(
                           color: KhattyColors.childInk,
                           fontWeight: FontWeight.w700,
@@ -116,7 +118,7 @@ class ChildProfilePage extends ConsumerWidget {
                       SwitchListTile(
                         key: const Key('child-sounds'),
                         title: Text(
-                          'Sound effects',
+                          l.t('Sound effects', 'المؤثرات الصوتية'),
                           style: text.titleMedium?.copyWith(
                             color: KhattyColors.childInk,
                             fontWeight: FontWeight.w700,
@@ -131,7 +133,7 @@ class ChildProfilePage extends ConsumerWidget {
                       SwitchListTile(
                         key: const Key('child-read-aloud'),
                         title: Text(
-                          "Qalloum's voice",
+                          l.t("Qalloum's voice", 'صوت قلّوم'),
                           style: text.titleMedium?.copyWith(
                             color: KhattyColors.childInk,
                             fontWeight: FontWeight.w700,

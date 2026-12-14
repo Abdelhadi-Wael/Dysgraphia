@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -31,25 +32,29 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
   }
 
   Future<void> _confirmDelete(Profile profile) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete ${profile.name}?'),
-        content: const Text(
-          'This removes the profile and all of its practice history from '
-          'this device. Exported files are kept. This cannot be undone.',
+        title: Text(l.t('Delete ${profile.name}?', 'حذف ${profile.name}؟')),
+        content: Text(
+          l.t(
+            'This removes the profile and all of its practice history from '
+                'this device. Exported files are kept. This cannot be undone.',
+            'سيؤدي هذا إلى حذف الملف وسجل التمرين بالكامل من هذا الجهاز. تبقى الملفات المصدّرة محفوظة ولا يمكن التراجع.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: KhattyColors.riskHigh,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -61,144 +66,168 @@ class _ProfilePickerPageState extends ConsumerState<ProfilePickerPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const QalloumMascot(pose: QalloumPose.wave, height: 96),
-                const SizedBox(height: 12),
-                Text(
-                  _managing ? 'Manage profiles' : "Who's practising?",
-                  style: text.headlineMedium?.copyWith(
-                    color: KhattyColors.childInk,
-                  ),
-                ),
-                if (_managing) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tap a profile to edit, or tap the trash icon to remove it.',
-                    textAlign: TextAlign.center,
-                    style: text.bodyMedium?.copyWith(
-                      color: KhattyColors.textMuted,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  alignment: WrapAlignment.center,
+        child: Stack(
+          children: [
+            const PositionedDirectional(
+              top: 12,
+              end: 16,
+              child: LanguageToggleButton(),
+            ),
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+                child: Column(
                   children: [
-                    for (final p in widget.profiles)
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          _Tile(
-                            key: Key('pick-${p.id}'),
-                            onTap: () {
-                              if (_managing) {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => ProfileFormPage(profile: p),
+                    const QalloumMascot(pose: QalloumPose.wave, height: 96),
+                    const SizedBox(height: 12),
+                    Text(
+                      _managing
+                          ? l.t('Manage profiles', 'إدارة الملفات')
+                          : l.t("Who's practising?", 'من سيتدرّب الآن؟'),
+                      style: text.headlineMedium?.copyWith(
+                        color: KhattyColors.childInk,
+                      ),
+                    ),
+                    if (_managing) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        l.t(
+                          'Tap a profile to edit, or tap the trash icon to remove it.',
+                          'اضغط على ملف لتعديله، أو اضغط على أيقونة الحذف لإزالته.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          color: KhattyColors.textMuted,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 28),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 16,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final p in widget.profiles)
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              _Tile(
+                                key: Key('pick-${p.id}'),
+                                onTap: () {
+                                  if (_managing) {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            ProfileFormPage(profile: p),
+                                      ),
+                                    );
+                                  } else {
+                                    ref
+                                        .read(appDataProvider.notifier)
+                                        .select(p.id);
+                                  }
+                                },
+                                child: Column(
+                                  children: [
+                                    ProfileAvatar(avatar: p.avatar, size: 72),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.titleMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (_managing)
+                                PositionedDirectional(
+                                  top: 6,
+                                  end: 6,
+                                  child: Material(
+                                    color: KhattyColors.riskHighSoft,
+                                    shape: const CircleBorder(),
+                                    child: IconButton(
+                                      key: Key('delete-profile-${p.id}'),
+                                      tooltip: l.t(
+                                        'Delete ${p.name}',
+                                        'حذف ${p.name}',
+                                      ),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: KhattyColors.riskHigh,
+                                        size: 20,
+                                      ),
+                                      onPressed: () => _confirmDelete(p),
+                                    ),
                                   ),
-                                );
-                              } else {
-                                ref.read(appDataProvider.notifier).select(p.id);
-                              }
-                            },
+                                ),
+                            ],
+                          ),
+                        if (!_managing)
+                          _Tile(
+                            key: const Key('add-profile'),
+                            background: KhattyColors.primarySoft,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const OnboardingFlowPage(),
+                              ),
+                            ),
                             child: Column(
                               children: [
-                                ProfileAvatar(avatar: p.avatar, size: 72),
+                                Container(
+                                  width: 72,
+                                  height: 72,
+                                  decoration: const BoxDecoration(
+                                    color: KhattyColors.surfaceCard,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.add_rounded,
+                                    size: 36,
+                                    color: KhattyColors.primary,
+                                  ),
+                                ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  p.name,
+                                  l.t('Add someone', 'إضافة متعلم'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: text.titleMedium,
+                                  style: text.titleMedium?.copyWith(
+                                    color: KhattyColors.primaryDark,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          if (_managing)
-                            Positioned(
-                              top: 6,
-                              right: 6,
-                              child: Material(
-                                color: KhattyColors.riskHighSoft,
-                                shape: const CircleBorder(),
-                                child: IconButton(
-                                  key: Key('delete-profile-${p.id}'),
-                                  tooltip: 'Delete ${p.name}',
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: KhattyColors.riskHigh,
-                                    size: 20,
-                                  ),
-                                  onPressed: () => _confirmDelete(p),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    if (!_managing)
-                      _Tile(
-                        key: const Key('add-profile'),
-                        background: KhattyColors.primarySoft,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const OnboardingFlowPage(),
-                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    if (_managing)
+                      FilledButton.icon(
+                        key: const Key('picker-manage-done'),
+                        onPressed: () => setState(() => _managing = false),
+                        icon: const Icon(Icons.check_rounded),
+                        label: Text(l.done),
+                      )
+                    else
+                      TextButton.icon(
+                        key: const Key('picker-manage-profiles'),
+                        onPressed: _enterManageMode,
+                        icon: const Icon(
+                          Icons.manage_accounts_outlined,
+                          size: 20,
                         ),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 72,
-                              height: 72,
-                              decoration: const BoxDecoration(
-                                color: KhattyColors.surfaceCard,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.add_rounded,
-                                size: 36,
-                                color: KhattyColors.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Add someone',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                color: KhattyColors.primaryDark,
-                              ),
-                            ),
-                          ],
-                        ),
+                        label: Text(l.t('Manage profiles', 'إدارة الملفات')),
                       ),
                   ],
                 ),
-                const SizedBox(height: 28),
-                if (_managing)
-                  FilledButton.icon(
-                    key: const Key('picker-manage-done'),
-                    onPressed: () => setState(() => _managing = false),
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('Done'),
-                  )
-                else
-                  TextButton.icon(
-                    key: const Key('picker-manage-profiles'),
-                    onPressed: _enterManageMode,
-                    icon: const Icon(Icons.manage_accounts_outlined, size: 20),
-                    label: const Text('Manage profiles'),
-                  ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

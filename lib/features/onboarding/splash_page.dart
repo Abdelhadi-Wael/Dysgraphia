@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_info.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_mascot.dart';
 
@@ -13,6 +13,7 @@ class SplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Scaffold(
       backgroundColor: KhattyColors.creamBg,
       body: Stack(
@@ -49,7 +50,7 @@ class SplashPage extends StatelessWidget {
                     const QalloumMascot(pose: QalloumPose.wave, height: 148),
                     const SizedBox(height: 16),
                     Text(
-                      AppInfo.name,
+                      l.appName,
                       style: text.headlineLarge?.copyWith(
                         fontSize: 38,
                         color: KhattyColors.primaryDark,
@@ -65,7 +66,10 @@ class SplashPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'Write, play, and collect stars',
+                      l.t(
+                        'Write, play, and collect stars',
+                        'اكتب والعب واجمع النجوم',
+                      ),
                       textAlign: TextAlign.center,
                       style: text.titleMedium?.copyWith(
                         color: KhattyColors.textMuted,

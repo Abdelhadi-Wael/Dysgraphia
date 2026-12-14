@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_language.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -43,6 +45,8 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
   late final _code = TextEditingController(text: _seed?.researchCode);
   late var _avatar = _seed?.avatar ?? 0;
   late var _hand = _seed?.hand ?? Hand.right;
+  late AppLanguage _language =
+      _seed?.language ?? ref.read(effectiveLanguageProvider);
   late var _readAloud = _seed?.readAloud ?? true;
   late var _sounds = _seed?.sounds ?? true;
   final _penTest = WritingController();
@@ -60,9 +64,10 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
   }
 
   Future<void> _save() async {
+    final l = context.l10n;
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _nameError = 'Enter a name');
+      setState(() => _nameError = l.t('Enter a name', 'اكتب اسماً'));
       return;
     }
     final code = _code.text.trim();
@@ -72,6 +77,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
           name: name,
           avatar: _avatar,
           hand: _hand,
+          language: _language,
           researchCode: code.isEmpty ? null : code,
           readAloud: _readAloud,
           sounds: _sounds,
@@ -88,6 +94,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
           name: name,
           avatar: _avatar,
           hand: _hand,
+          language: _language,
           researchCode: () => code.isEmpty ? null : code,
           readAloud: _readAloud,
           sounds: _sounds,
@@ -99,6 +106,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
           name: name,
           avatar: _avatar,
           hand: _hand,
+          language: _language,
           researchCode: code.isEmpty ? null : code,
           readAloud: _readAloud,
           sounds: _sounds,
@@ -112,25 +120,29 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
 
   Future<void> _delete() async {
     final p = widget.profile!;
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${p.name}?'),
-        content: const Text(
-          'This removes the profile and all of its practice history from '
-          'this device. Exported files are kept. This cannot be undone.',
+        title: Text(l.t('Delete ${p.name}?', 'حذف ${p.name}؟')),
+        content: Text(
+          l.t(
+            'This removes the profile and all of its practice history from '
+                'this device. Exported files are kept. This cannot be undone.',
+            'سيؤدي هذا إلى حذف الملف وسجل التمرين بالكامل من هذا الجهاز. تبقى الملفات المصدّرة محفوظة ولا يمكن التراجع.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -144,10 +156,17 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Scaffold(
       appBar: widget.firstRun
           ? null
-          : AppBar(title: Text(_editing ? 'Edit profile' : 'Add someone')),
+          : AppBar(
+              title: Text(
+                _editing
+                    ? l.t('Edit profile', 'تعديل الملف')
+                    : l.t('Add someone', 'إضافة متعلم'),
+              ),
+            ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -160,12 +179,12 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                   if (widget.firstRun) ...[
                     if (widget.onBack != null)
                       Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: TextButton.icon(
                           key: const Key('profile-back'),
                           onPressed: widget.onBack,
                           icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                          label: const Text('Back'),
+                          label: Text(l.back),
                         ),
                       ),
                     const Center(
@@ -173,7 +192,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Set up your learner',
+                      l.t('Set up your learner', 'إعداد ملف الطفل'),
                       style: text.headlineMedium?.copyWith(
                         color: KhattyColors.childInk,
                       ),
@@ -181,7 +200,10 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Tell us who is going to practise with Qalloum.',
+                      l.t(
+                        'Tell us who is going to practise with Qalloum.',
+                        'أخبرنا من سيتدرّب اليوم مع قلّوم.',
+                      ),
                       style: text.bodyLarge?.copyWith(
                         color: KhattyColors.textMuted,
                       ),
@@ -201,7 +223,10 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           controller: _name,
                           textCapitalization: TextCapitalization.words,
                           decoration: InputDecoration(
-                            labelText: 'Name or nickname',
+                            labelText: l.t(
+                              'Name or nickname',
+                              'الاسم أو اللقب',
+                            ),
                             errorText: _nameError,
                           ),
                           onChanged: (_) {
@@ -211,7 +236,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           },
                         ),
                         const SizedBox(height: 20),
-                        Text('Picture', style: text.titleSmall),
+                        Text(l.t('Picture', 'الصورة'), style: text.titleSmall),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 10,
@@ -231,17 +256,42 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           ],
                         ),
                         const SizedBox(height: 20),
-                        Text('Writing hand', style: text.titleSmall),
+                        Text(
+                          l.t('Language & letters', 'اللغة والحروف'),
+                          style: text.titleSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<AppLanguage>(
+                          key: const Key('profile-language'),
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final lang in AppLanguage.values)
+                              ButtonSegment(
+                                value: lang,
+                                label: Text(lang.nativeLabel),
+                              ),
+                          ],
+                          selected: {_language},
+                          onSelectionChanged: (s) {
+                            final next = s.single;
+                            setState(() => _language = next);
+                            if (widget.firstRun) {
+                              ref.read(appLanguageProvider.notifier).set(next);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        Text(l.writingHand, style: text.titleSmall),
                         const SizedBox(height: 8),
                         SegmentedButton<Hand>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: Hand.left,
-                              label: Text('Left'),
+                              label: Text(l.t('Left', 'اليسار')),
                             ),
                             ButtonSegment(
                               value: Hand.right,
-                              label: Text('Right'),
+                              label: Text(l.t('Right', 'اليمين')),
                             ),
                           ],
                           selected: {_hand},
@@ -251,7 +301,10 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                         const SizedBox(height: 12),
                         if (widget.firstRun) ...[
                           Text(
-                            'Try your pen or finger',
+                            l.t(
+                              'Try your pen or finger',
+                              'جرّب القلم أو إصبعك',
+                            ),
                             style: text.titleSmall,
                           ),
                           const SizedBox(height: 8),
@@ -291,8 +344,14 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                                       Flexible(
                                         child: KhattyPillBadge(
                                           label: detected
-                                              ? 'Input detected'
-                                              : 'Scribble above to test',
+                                              ? l.t(
+                                                  'Input detected',
+                                                  'تم استشعار الكتابة',
+                                                )
+                                              : l.t(
+                                                  'Scribble above to test',
+                                                  'ارسم بالأعلى للتجربة',
+                                                ),
                                           icon: detected
                                               ? Icons
                                                     .check_circle_outline_rounded
@@ -308,7 +367,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                                       if (detected)
                                         TextButton(
                                           onPressed: _penTest.clear,
-                                          child: const Text('Clear'),
+                                          child: Text(l.clear),
                                         ),
                                     ],
                                   ),
@@ -324,7 +383,12 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           secondary: const Icon(
                             Icons.record_voice_over_outlined,
                           ),
-                          title: const Text('Read instructions aloud'),
+                          title: Text(
+                            l.t(
+                              'Read instructions aloud',
+                              'قراءة التعليمات بصوت عالٍ',
+                            ),
+                          ),
                           value: _readAloud,
                           onChanged: (v) => setState(() => _readAloud = v),
                         ),
@@ -332,7 +396,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           key: const Key('profile-sounds'),
                           contentPadding: EdgeInsets.zero,
                           secondary: const Icon(Icons.music_note_outlined),
-                          title: const Text('Sounds'),
+                          title: Text(l.t('Sounds', 'الأصوات')),
                           value: _sounds,
                           onChanged: (v) => setState(() => _sounds = v),
                         ),
@@ -342,18 +406,22 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                         ExpansionTile(
                           key: const Key('research-section'),
                           tilePadding: EdgeInsets.zero,
-                          title: const Text('For research (optional)'),
+                          title: Text(
+                            l.t('For research (optional)', 'للبحث (اختياري)'),
+                          ),
                           initiallyExpanded: _code.text.isNotEmpty,
                           childrenPadding: const EdgeInsets.only(bottom: 8),
                           children: [
                             TextField(
                               key: const Key('profile-code'),
                               controller: _code,
-                              decoration: const InputDecoration(
-                                labelText: 'Research code',
-                                helperText:
-                                    'A code like P01, used instead of the name in '
-                                    'exported files',
+                              decoration: InputDecoration(
+                                labelText: l.t('Research code', 'رمز البحث'),
+                                helperText: l.t(
+                                  'A code like P01, used instead of the name in '
+                                      'exported files',
+                                  'رمز مثل P01 يُستخدم بدلاً من الاسم في الملفات المصدّرة',
+                                ),
                               ),
                             ),
                           ],
@@ -366,12 +434,12 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                           ),
                           child: Text(
                             _editing
-                                ? 'Save changes'
+                                ? l.t('Save changes', 'حفظ التغييرات')
                                 : (widget.onDraftReady != null
-                                      ? 'Save & continue'
+                                      ? l.t('Save & continue', 'حفظ ومتابعة')
                                       : (widget.firstRun
-                                            ? "Let's start"
-                                            : 'Add')),
+                                            ? l.t("Let's start", 'هيا نبدأ')
+                                            : l.t('Add', 'إضافة'))),
                           ),
                         ),
                         if (_editing) ...[
@@ -383,7 +451,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                                   .colorScheme
                                   .error,
                             ),
-                            child: const Text('Delete profile'),
+                            child: Text(l.t('Delete profile', 'حذف الملف')),
                           ),
                         ],
                       ],

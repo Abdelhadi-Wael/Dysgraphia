@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -30,35 +31,41 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
   var _slide = 0;
   Profile? _draftProfile;
 
-  static const _slides = [
+  static List<_SlideData> _slidesFor(L10n l) => [
     _SlideData(
       background: KhattyColors.pastelPeach,
-      title: 'Welcome to Khatty!',
-      body:
-          'A playful handwriting adventure with Qalloum guiding every stroke '
-          'and celebrating every try.',
+      title: l.t('Welcome to Khatty!', 'أهلاً بك في خطي!'),
+      body: l.t(
+        'A playful handwriting adventure with Qalloum guiding every stroke '
+            'and celebrating every try.',
+        'مغامرة ممتعة لتعلّم الخط مع قلّوم الذي يرشدك في كل خطوة ويحتفل بكل محاولة.',
+      ),
       kind: _SlideKind.welcome,
     ),
     _SlideData(
       background: KhattyColors.pastelSky,
-      title: 'Write, play, and collect stars',
-      body:
-          'Short, encouraging activities where every attempt builds skill — '
-          'never harsh red marks or stressful scores.',
+      title: l.t('Write, play, and collect stars', 'اكتب والعب واجمع النجوم'),
+      body: l.t(
+        'Short, encouraging activities where every attempt builds skill — '
+            'never harsh red marks or stressful scores.',
+        'أنشطة قصيرة ومشجّعة تبني المهارة في كل محاولة، بلا علامات حمراء أو توتر.',
+      ),
       kind: _SlideKind.play,
     ),
     _SlideData(
       background: KhattyColors.pastelLavender,
-      title: 'Calm insights for parents',
-      body:
-          'Clear handwriting indicators and exportable summaries in Parent '
-          'Mode, while children simply enjoy playing.',
+      title: l.t('Calm insights for parents', 'متابعة هادئة لولي الأمر'),
+      body: l.t(
+        'Clear handwriting indicators and exportable summaries in Parent '
+            'Mode, while children simply enjoy playing.',
+        'مؤشرات واضحة وتقارير جاهزة للمشاركة في وضع ولي الأمر، بينما يستمتع الطفل باللعب.',
+      ),
       kind: _SlideKind.insights,
     ),
   ];
 
   void _nextSlide() {
-    if (_slide < _slides.length - 1) {
+    if (_slide < 2) {
       setState(() => _slide++);
     } else {
       setState(() => _stage = _OnboardingStage.consent);
@@ -103,9 +110,11 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
   }
 
   Widget _buildWelcome(BuildContext context) {
-    final slide = _slides[_slide];
+    final l = context.l10n;
+    final slides = _slidesFor(l);
+    final slide = slides[_slide];
     final text = Theme.of(context).textTheme;
-    final isLast = _slide == _slides.length - 1;
+    final isLast = _slide == slides.length - 1;
 
     return Scaffold(
       body: SafeArea(
@@ -121,22 +130,26 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
                       TextButton(
                         key: const Key('onboarding-back'),
                         onPressed: _prevSlide,
-                        child: const Text('Back'),
+                        child: Text(l.back),
                       )
                     else if (Navigator.of(context).canPop())
                       TextButton(
                         key: const Key('onboarding-cancel'),
                         onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Cancel'),
+                        child: Text(l.cancel),
                       )
                     else
-                      const SizedBox(width: 64),
+                      const LanguageToggleButton(),
                     const Spacer(),
+                    if (_slide > 0 || Navigator.of(context).canPop()) ...[
+                      const LanguageToggleButton(),
+                      const SizedBox(width: 4),
+                    ],
                     TextButton(
                       key: const Key('onboarding-skip'),
                       onPressed: () =>
                           setState(() => _stage = _OnboardingStage.consent),
-                      child: const Text('Skip'),
+                      child: Text(l.skip),
                     ),
                   ],
                 ),
@@ -178,7 +191,7 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var i = 0; i < _slides.length; i++) ...[
+                    for (var i = 0; i < slides.length; i++) ...[
                       if (i > 0) const SizedBox(width: 8),
                       AnimatedContainer(
                         duration: KhattyMotion.fast,
@@ -201,7 +214,7 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(56),
                   ),
-                  child: Text(isLast ? 'Get started' : 'Next'),
+                  child: Text(isLast ? l.t('Get started', 'هيا نبدأ') : l.next),
                 ),
               ],
             ),
@@ -235,6 +248,7 @@ class _SlideArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return switch (kind) {
       _SlideKind.welcome => const Center(
         child: QalloumMascot(pose: QalloumPose.wave, height: 170),
@@ -278,20 +292,20 @@ class _SlideArt extends StatelessWidget {
                     color: KhattyColors.parentNavy,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.auto_graph_rounded,
                         color: KhattyColors.star,
                         size: 18,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'Great progress!',
+                          l.t('Great progress!', 'تقدّم رائع!'),
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
@@ -302,8 +316,11 @@ class _SlideArt extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const KhattyPillBadge(
-                  label: 'Data stays on device',
+                KhattyPillBadge(
+                  label: l.t(
+                    'Data stays on device',
+                    'البيانات محفوظة على جهازك',
+                  ),
                   icon: Icons.verified_user_outlined,
                   background: KhattyColors.surfaceCard,
                   foreground: KhattyColors.success,

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
+import '../../core/i18n/app_language.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -35,12 +37,15 @@ class SettingsPage extends ConsumerWidget {
     if (data == null || p == null) {
       return const SizedBox.shrink(); // switching away
     }
+    final l = context.l10n;
     void push(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
     return Scaffold(
-      appBar: onSwitchToChild == null ? AppBar(title: const Text('Me')) : null,
+      appBar: onSwitchToChild == null
+          ? AppBar(title: Text(l.t('Me', 'ملفي')))
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -51,7 +56,7 @@ class SettingsPage extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: KhattyParentHeader(
-                      title: 'Settings',
+                      title: l.navSettings,
                       onSwitchToChild: onSwitchToChild!,
                     ),
                   ),
@@ -73,8 +78,9 @@ class SettingsPage extends ConsumerWidget {
                                 ?.copyWith(color: KhattyColors.childInk),
                           ),
                           subtitle: Text(
-                            '${p.hand == Hand.left ? 'Left' : 'Right'}-handed'
-                            '${p.researchCode != null ? ' · Code ${p.researchCode}' : ''}',
+                            '${p.hand == Hand.left ? l.leftHanded : l.rightHanded}'
+                            ' · ${p.language.nativeLabel}'
+                            '${p.researchCode != null ? ' · ${l.t('Code', 'رمز')} ${p.researchCode}' : ''}',
                           ),
                         ),
                       ),
@@ -87,9 +93,53 @@ class SettingsPage extends ConsumerWidget {
                           children: [
                             ListTile(
                               leading: const Icon(Icons.edit_outlined),
-                              title: const Text('Edit profile'),
+                              title: Text(l.t('Edit profile', 'تعديل الملف')),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => push(ProfileFormPage(profile: p)),
+                            ),
+                            const Divider(height: 1),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.language_rounded),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Text(
+                                      l.languageLabel,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge,
+                                    ),
+                                  ),
+                                  SegmentedButton<AppLanguage>(
+                                    key: const Key('settings-language'),
+                                    showSelectedIcon: false,
+                                    segments: [
+                                      for (final lang in AppLanguage.values)
+                                        ButtonSegment(
+                                          value: lang,
+                                          label: Text(lang.nativeLabel),
+                                        ),
+                                    ],
+                                    selected: {p.language},
+                                    onSelectionChanged: (s) {
+                                      final next = s.single;
+                                      ref
+                                          .read(appLanguageProvider.notifier)
+                                          .set(next);
+                                      ref
+                                          .read(appDataProvider.notifier)
+                                          .updateProfile(
+                                            p.copyWith(language: next),
+                                          );
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
                             const Divider(height: 1),
                             SwitchListTile(
@@ -97,7 +147,12 @@ class SettingsPage extends ConsumerWidget {
                               secondary: const Icon(
                                 Icons.record_voice_over_outlined,
                               ),
-                              title: const Text('Read instructions aloud'),
+                              title: Text(
+                                l.t(
+                                  'Read instructions aloud',
+                                  'قراءة التعليمات بصوت عالٍ',
+                                ),
+                              ),
                               value: p.readAloud,
                               onChanged: (v) => ref
                                   .read(appDataProvider.notifier)
@@ -107,7 +162,7 @@ class SettingsPage extends ConsumerWidget {
                             SwitchListTile(
                               key: const Key('me-sounds'),
                               secondary: const Icon(Icons.music_note_outlined),
-                              title: const Text('Sounds'),
+                              title: Text(l.t('Sounds', 'الأصوات')),
                               value: p.sounds,
                               onChanged: (v) => ref
                                   .read(appDataProvider.notifier)
@@ -127,7 +182,9 @@ class SettingsPage extends ConsumerWidget {
                               leading: const Icon(
                                 Icons.switch_account_outlined,
                               ),
-                              title: const Text('Switch person'),
+                              title: Text(
+                                l.t('Switch person', 'تبديل المتعلم'),
+                              ),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () {
                                 Navigator.of(context)
@@ -138,7 +195,7 @@ class SettingsPage extends ConsumerWidget {
                             const Divider(height: 1),
                             ListTile(
                               leading: const Icon(Icons.person_add_alt),
-                              title: const Text('Add someone'),
+                              title: Text(l.t('Add someone', 'إضافة متعلم')),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => push(const OnboardingFlowPage()),
                             ),
@@ -155,9 +212,14 @@ class SettingsPage extends ConsumerWidget {
                             if (showDevTools) ...[
                               ListTile(
                                 leading: const Icon(Icons.build_outlined),
-                                title: const Text('Developer tools'),
-                                subtitle: const Text(
-                                  'Canvas test, letter gallery, exports',
+                                title: Text(
+                                  l.t('Developer tools', 'أدوات المطور'),
+                                ),
+                                subtitle: Text(
+                                  l.t(
+                                    'Canvas test, letter gallery, exports',
+                                    'اختبار اللوحة، معرض الحروف، التصدير',
+                                  ),
                                 ),
                                 trailing: const Icon(
                                   Icons.chevron_right_rounded,
@@ -168,9 +230,14 @@ class SettingsPage extends ConsumerWidget {
                             ],
                             ListTile(
                               leading: const Icon(Icons.privacy_tip_outlined),
-                              title: const Text('Privacy & data'),
-                              subtitle: const Text(
-                                'Data handling and reset practice history',
+                              title: Text(
+                                l.t('Privacy & data', 'الخصوصية والبيانات'),
+                              ),
+                              subtitle: Text(
+                                l.t(
+                                  'Data handling and reset practice history',
+                                  'إدارة البيانات وإعادة تعيين سجل التمرين',
+                                ),
                               ),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => push(
@@ -189,26 +256,35 @@ class SettingsPage extends ConsumerWidget {
                                       Icons.delete_sweep_outlined,
                                     ),
                                     label: Text(
-                                      "Reset ${p.name}'s practice history",
+                                      l.t(
+                                        "Reset ${p.name}'s practice history",
+                                        'إعادة تعيين سجل تمرين ${p.name}',
+                                      ),
                                     ),
                                     onPressed: () async {
                                       final ok = await showDialog<bool>(
                                         context: context,
                                         builder: (ctx) => AlertDialog(
                                           title: Text(
-                                            "Reset ${p.name}'s history?",
+                                            l.t(
+                                              "Reset ${p.name}'s history?",
+                                              'إعادة تعيين سجل ${p.name}؟',
+                                            ),
                                           ),
-                                          content: const Text(
-                                            'This clears all stars and '
-                                            'practice history for this profile '
-                                            'on this device. Exported files '
-                                            'are kept.',
+                                          content: Text(
+                                            l.t(
+                                              'This clears all stars and '
+                                                  'practice history for this profile '
+                                                  'on this device. Exported files '
+                                                  'are kept.',
+                                              'سيؤدي هذا إلى مسح جميع النجوم وسجل التمرين لهذا الملف على هذا الجهاز. تبقى الملفات المصدّرة محفوظة.',
+                                            ),
                                           ),
                                           actions: [
                                             TextButton(
                                               onPressed: () =>
                                                   Navigator.pop(ctx, false),
-                                              child: const Text('Cancel'),
+                                              child: Text(l.cancel),
                                             ),
                                             FilledButton(
                                               style: FilledButton.styleFrom(
@@ -217,7 +293,9 @@ class SettingsPage extends ConsumerWidget {
                                               ),
                                               onPressed: () =>
                                                   Navigator.pop(ctx, true),
-                                              child: const Text('Reset'),
+                                              child: Text(
+                                                l.t('Reset', 'إعادة تعيين'),
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -230,14 +308,18 @@ class SettingsPage extends ConsumerWidget {
                                           .clearCurrentHistory();
                                       if (!context.mounted) return;
                                       Navigator.of(context).pop();
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                "${p.name}'s history was reset",
-                                              ),
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            l.t(
+                                              "${p.name}'s history was reset",
+                                              'تمت إعادة تعيين سجل ${p.name}',
                                             ),
-                                          );
+                                          ),
+                                        ),
+                                      );
                                     },
                                   ),
                                 ),
@@ -246,16 +328,26 @@ class SettingsPage extends ConsumerWidget {
                             const Divider(height: 1),
                             ListTile(
                               leading: const Icon(Icons.info_outline),
-                              title: const Text('About'),
+                              title: Text(l.t('About', 'عن التطبيق')),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => showAboutDialog(
                                 context: context,
-                                applicationName: AppInfo.displayName,
+                                applicationName: l.appName,
                                 applicationVersion: AppInfo.version,
-                                children: const [
-                                  Text(AppInfo.description),
-                                  SizedBox(height: 12),
-                                  Text(AppInfo.privacySummary),
+                                children: [
+                                  Text(
+                                    l.t(
+                                      AppInfo.description,
+                                      'تطبيق خطي لتدريب الخط ودعم الأطفال بأسلوب ممتع وتفاعلي.',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    l.t(
+                                      AppInfo.privacySummary,
+                                      'تبقى جميع البيانات والرسومات محفوظة على هذا الجهاز فقط.',
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
