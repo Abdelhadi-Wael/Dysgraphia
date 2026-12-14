@@ -152,254 +152,276 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
       appBar: widget.firstRun
           ? null
           : AppBar(title: Text(_editing ? 'Edit profile' : 'Add someone')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (widget.firstRun) ...[
-                if (widget.onBack != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('profile-back'),
-                      onPressed: widget.onBack,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: const Text('Back'),
-                    ),
-                  ),
-                const Center(
-                  child: QalloumMascot(pose: QalloumPose.wave, height: 92),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Set up your learner',
-                  style: text.headlineMedium?.copyWith(
-                    color: KhattyColors.childInk,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tell us who is going to practise with Qalloum.',
-                  style: text.bodyLarge?.copyWith(
-                    color: KhattyColors.textMuted,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-              ],
-              KhattyPastelCard(
-                background: KhattyColors.surfaceCard,
-                borderColor: KhattyColors.surfaceBorder,
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      key: const Key('profile-name'),
-                      controller: _name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'Name or nickname',
-                        errorText: _nameError,
-                      ),
-                      onChanged: (_) {
-                        if (_nameError != null) {
-                          setState(() => _nameError = null);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Picture', style: text.titleSmall),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (var i = 0; i < profileAvatars.length; i++)
-                          InkWell(
-                            key: Key('avatar-$i'),
-                            customBorder: const CircleBorder(),
-                            onTap: () => setState(() => _avatar = i),
-                            child: ProfileAvatar(
-                              avatar: i,
-                              size: 46,
-                              selected: i == _avatar,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Who is it for?', style: text.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<ProfileMode>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ProfileMode.kid,
-                          icon: Icon(Icons.child_care),
-                          label: Text('Child'),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.firstRun) ...[
+                    if (widget.onBack != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const Key('profile-back'),
+                          onPressed: widget.onBack,
+                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                          label: const Text('Back'),
                         ),
-                        ButtonSegment(
-                          value: ProfileMode.adult,
-                          icon: Icon(Icons.person),
-                          label: Text('Adult'),
-                        ),
-                      ],
-                      selected: {_mode},
-                      onSelectionChanged: (s) => setState(() {
-                        _mode = s.single;
-                        // New profiles: children usually need instructions read
-                        // aloud, adults usually don't. Editing keeps the choice.
-                        if (!_editing) _readAloud = _mode == ProfileMode.kid;
-                      }),
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Writing hand', style: text.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<Hand>(
-                      segments: const [
-                        ButtonSegment(value: Hand.left, label: Text('Left')),
-                        ButtonSegment(value: Hand.right, label: Text('Right')),
-                      ],
-                      selected: {_hand},
-                      onSelectionChanged: (s) =>
-                          setState(() => _hand = s.single),
-                    ),
-                    const SizedBox(height: 12),
-                    if (widget.firstRun) ...[
-                      Text('Try your pen or finger', style: text.titleSmall),
-                      const SizedBox(height: 8),
-                      ListenableBuilder(
-                        listenable: _penTest,
-                        builder: (context, _) {
-                          final detected = !_penTest.isEmpty;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Container(
-                                height: 104,
-                                decoration: BoxDecoration(
-                                  color: KhattyColors.canvasPaper,
-                                  borderRadius: BorderRadius.circular(
-                                    KhattyRadii.card,
-                                  ),
-                                  border: Border.all(
-                                    color: detected
-                                        ? KhattyColors.success
-                                        : KhattyColors.surfaceBorder,
-                                    width: detected ? 1.8 : 1.2,
-                                  ),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: WritingCanvas(
-                                  key: const Key('profile-pen-test'),
-                                  controller: _penTest,
-                                  showGuides: false,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: KhattyPillBadge(
-                                      label: detected
-                                          ? 'Input detected'
-                                          : 'Scribble above to test',
-                                      icon: detected
-                                          ? Icons.check_circle_outline_rounded
-                                          : Icons.gesture_rounded,
-                                      background: detected
-                                          ? KhattyColors.successSoft
-                                          : KhattyColors.primarySoft,
-                                      foreground: detected
-                                          ? KhattyColors.success
-                                          : KhattyColors.primaryDark,
-                                    ),
-                                  ),
-                                  if (detected)
-                                    TextButton(
-                                      onPressed: _penTest.clear,
-                                      child: const Text('Clear'),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          );
-                        },
                       ),
-                      const SizedBox(height: 8),
-                    ],
-                    SwitchListTile(
-                      key: const Key('profile-read-aloud'),
-                      contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.record_voice_over_outlined),
-                      title: const Text('Read instructions aloud'),
-                      value: _readAloud,
-                      onChanged: (v) => setState(() => _readAloud = v),
+                    const Center(
+                      child: QalloumMascot(pose: QalloumPose.wave, height: 92),
                     ),
-                    SwitchListTile(
-                      key: const Key('profile-sounds'),
-                      contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.music_note_outlined),
-                      title: const Text('Sounds'),
-                      value: _sounds,
-                      onChanged: (v) => setState(() => _sounds = v),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Set up your learner',
+                      style: text.headlineMedium?.copyWith(
+                        color: KhattyColors.childInk,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
-                    // Most people never need this, so it starts folded away
-                    // (open when editing a profile that already has a code).
-                    ExpansionTile(
-                      key: const Key('research-section'),
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('For research (optional)'),
-                      initiallyExpanded: _code.text.isNotEmpty,
-                      childrenPadding: const EdgeInsets.only(bottom: 8),
+                    Text(
+                      'Tell us who is going to practise with Qalloum.',
+                      style: text.bodyLarge?.copyWith(
+                        color: KhattyColors.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  KhattyPastelCard(
+                    background: KhattyColors.surfaceCard,
+                    borderColor: KhattyColors.surfaceBorder,
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TextField(
-                          key: const Key('profile-code'),
-                          controller: _code,
-                          decoration: const InputDecoration(
-                            labelText: 'Research code',
-                            helperText:
-                                'A code like P01, used instead of the name in '
-                                'exported files',
+                          key: const Key('profile-name'),
+                          controller: _name,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            labelText: 'Name or nickname',
+                            errorText: _nameError,
+                          ),
+                          onChanged: (_) {
+                            if (_nameError != null) {
+                              setState(() => _nameError = null);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        Text('Picture', style: text.titleSmall),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (var i = 0; i < profileAvatars.length; i++)
+                              InkWell(
+                                key: Key('avatar-$i'),
+                                customBorder: const CircleBorder(),
+                                onTap: () => setState(() => _avatar = i),
+                                child: ProfileAvatar(
+                                  avatar: i,
+                                  size: 46,
+                                  selected: i == _avatar,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        Text('Who is it for?', style: text.titleSmall),
+                        const SizedBox(height: 8),
+                        SegmentedButton<ProfileMode>(
+                          segments: const [
+                            ButtonSegment(
+                              value: ProfileMode.kid,
+                              icon: Icon(Icons.child_care),
+                              label: Text('Child'),
+                            ),
+                            ButtonSegment(
+                              value: ProfileMode.adult,
+                              icon: Icon(Icons.person),
+                              label: Text('Adult'),
+                            ),
+                          ],
+                          selected: {_mode},
+                          onSelectionChanged: (s) => setState(() {
+                            _mode = s.single;
+                            // New profiles: children usually need instructions read
+                            // aloud, adults usually don't. Editing keeps the choice.
+                            if (!_editing) {
+                              _readAloud = _mode == ProfileMode.kid;
+                            }
+                          }),
+                        ),
+                        const SizedBox(height: 20),
+                        Text('Writing hand', style: text.titleSmall),
+                        const SizedBox(height: 8),
+                        SegmentedButton<Hand>(
+                          segments: const [
+                            ButtonSegment(
+                              value: Hand.left,
+                              label: Text('Left'),
+                            ),
+                            ButtonSegment(
+                              value: Hand.right,
+                              label: Text('Right'),
+                            ),
+                          ],
+                          selected: {_hand},
+                          onSelectionChanged: (s) =>
+                              setState(() => _hand = s.single),
+                        ),
+                        const SizedBox(height: 12),
+                        if (widget.firstRun) ...[
+                          Text(
+                            'Try your pen or finger',
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          ListenableBuilder(
+                            listenable: _penTest,
+                            builder: (context, _) {
+                              final detected = !_penTest.isEmpty;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    height: 104,
+                                    decoration: BoxDecoration(
+                                      color: KhattyColors.canvasPaper,
+                                      borderRadius: BorderRadius.circular(
+                                        KhattyRadii.card,
+                                      ),
+                                      border: Border.all(
+                                        color: detected
+                                            ? KhattyColors.success
+                                            : KhattyColors.surfaceBorder,
+                                        width: detected ? 1.8 : 1.2,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: WritingCanvas(
+                                      key: const Key('profile-pen-test'),
+                                      controller: _penTest,
+                                      showGuides: false,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: KhattyPillBadge(
+                                          label: detected
+                                              ? 'Input detected'
+                                              : 'Scribble above to test',
+                                          icon: detected
+                                              ? Icons
+                                                    .check_circle_outline_rounded
+                                              : Icons.gesture_rounded,
+                                          background: detected
+                                              ? KhattyColors.successSoft
+                                              : KhattyColors.primarySoft,
+                                          foreground: detected
+                                              ? KhattyColors.success
+                                              : KhattyColors.primaryDark,
+                                        ),
+                                      ),
+                                      if (detected)
+                                        TextButton(
+                                          onPressed: _penTest.clear,
+                                          child: const Text('Clear'),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        SwitchListTile(
+                          key: const Key('profile-read-aloud'),
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(
+                            Icons.record_voice_over_outlined,
+                          ),
+                          title: const Text('Read instructions aloud'),
+                          value: _readAloud,
+                          onChanged: (v) => setState(() => _readAloud = v),
+                        ),
+                        SwitchListTile(
+                          key: const Key('profile-sounds'),
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.music_note_outlined),
+                          title: const Text('Sounds'),
+                          value: _sounds,
+                          onChanged: (v) => setState(() => _sounds = v),
+                        ),
+                        const SizedBox(height: 4),
+                        // Most people never need this, so it starts folded away
+                        // (open when editing a profile that already has a code).
+                        ExpansionTile(
+                          key: const Key('research-section'),
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('For research (optional)'),
+                          initiallyExpanded: _code.text.isNotEmpty,
+                          childrenPadding: const EdgeInsets.only(bottom: 8),
+                          children: [
+                            TextField(
+                              key: const Key('profile-code'),
+                              controller: _code,
+                              decoration: const InputDecoration(
+                                labelText: 'Research code',
+                                helperText:
+                                    'A code like P01, used instead of the name in '
+                                    'exported files',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _saving ? null : _save,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                          ),
+                          child: Text(
+                            _editing
+                                ? 'Save changes'
+                                : (widget.onDraftReady != null
+                                      ? 'Save & continue'
+                                      : (widget.firstRun
+                                            ? "Let's start"
+                                            : 'Add')),
                           ),
                         ),
+                        if (_editing) ...[
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: _delete,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .error,
+                            ),
+                            child: const Text('Delete profile'),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                      ),
-                      child: Text(
-                        _editing
-                            ? 'Save changes'
-                            : (widget.onDraftReady != null
-                                  ? 'Save & continue'
-                                  : (widget.firstRun ? "Let's start" : 'Add')),
-                      ),
-                    ),
-                    if (_editing) ...[
-                      const SizedBox(height: 12),
-                      TextButton(
-                        onPressed: _delete,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Theme.of(context).colorScheme.error,
-                        ),
-                        child: const Text('Delete profile'),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

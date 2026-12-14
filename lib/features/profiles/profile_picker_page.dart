@@ -6,8 +6,8 @@ import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import '../onboarding/onboarding_flow_page.dart';
 import 'profile_avatar.dart';
-import 'profile_form_page.dart';
 
 /// "Who's practising?" Shown when there is more than one profile.
 class ProfilePickerPage extends ConsumerWidget {
@@ -68,7 +68,7 @@ class ProfilePickerPage extends ConsumerWidget {
                     background: KhattyColors.primarySoft,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const ProfileFormPage(),
+                        builder: (_) => const OnboardingFlowPage(),
                       ),
                     ),
                     child: Column(

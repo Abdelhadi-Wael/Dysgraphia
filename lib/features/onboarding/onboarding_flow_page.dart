@@ -72,7 +72,9 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
   Future<void> _finish() async {
     final profile = _draftProfile;
     if (profile == null) return;
+    final navigator = Navigator.of(context);
     await ref.read(appDataProvider.notifier).addProfile(profile);
+    if (mounted && navigator.canPop()) navigator.pop();
   }
 
   @override
@@ -120,6 +122,12 @@ class _OnboardingFlowPageState extends ConsumerState<OnboardingFlowPage> {
                         key: const Key('onboarding-back'),
                         onPressed: _prevSlide,
                         child: const Text('Back'),
+                      )
+                    else if (Navigator.of(context).canPop())
+                      TextButton(
+                        key: const Key('onboarding-cancel'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
                       )
                     else
                       const SizedBox(width: 64),

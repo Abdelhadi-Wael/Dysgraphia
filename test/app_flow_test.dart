@@ -89,9 +89,11 @@ Future<void> _copy(WidgetTester tester, String id, int boxes) async {
 }
 
 Future<void> _tapText(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(text));
+  final finder = find.text(text);
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
 }
 
 /// Solves the Adults-only Parent Gate if it is currently displayed.
@@ -416,8 +418,16 @@ void main() {
     await _openParentSettings(tester);
     await tester.tap(find.text('Add someone'));
     await tester.pumpAndSettle();
+    expect(find.text('Welcome to Khatty!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('onboarding-skip')));
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Agree & continue');
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('profile-name')), 'Lina');
-    await _tapText(tester, 'Add');
+    await _tapText(tester, 'Save & continue');
+    await tester.pumpAndSettle();
+    expect(find.text('Ready to play?'), findsOneWidget);
+    await _tapText(tester, "Ready, let's start!");
     await tester.pumpAndSettle();
     expect(store.profiles.map((p) => p.name), ['Sami', 'Lina']);
 

@@ -14,6 +14,7 @@ import '../assessment/assessment_page.dart';
 import '../assessment/assessment_scorer.dart';
 import '../dev/dev_tools_page.dart';
 import '../onboarding/consent_page.dart';
+import '../onboarding/onboarding_flow_page.dart';
 import '../profiles/profile_avatar.dart';
 import '../profiles/profile_form_page.dart';
 import '../progress/progress_page.dart';
@@ -199,7 +200,7 @@ class SettingsPage extends ConsumerWidget {
                               leading: const Icon(Icons.person_add_alt),
                               title: const Text('Add someone'),
                               trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => push(const ProfileFormPage()),
+                              onTap: () => push(const OnboardingFlowPage()),
                             ),
                           ],
                         ),
