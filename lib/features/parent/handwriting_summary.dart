@@ -1,3 +1,4 @@
+import '../../core/i18n/app_language.dart';
 import '../../core/models/history.dart';
 import '../../core/models/profile.dart';
 import '../progress/practice_plan.dart' as plan;
@@ -26,7 +27,9 @@ class HandwritingSummary {
     required this.strokes,
     required this.consistency,
     required this.lettersPractised,
+    required this.totalLetters,
     required this.wordsPractised,
+    required this.totalWords,
     required this.totalStars,
     required this.avgStars,
     required this.streak,
@@ -34,6 +37,7 @@ class HandwritingSummary {
     required this.recentCheckCompletionRate,
     required this.recentCheckScore,
     required this.trend,
+    this.language = AppLanguage.en,
   });
 
   final bool hasData;
@@ -43,7 +47,9 @@ class HandwritingSummary {
   final double strokes;
   final double consistency;
   final int lettersPractised;
+  final int totalLetters;
   final int wordsPractised;
+  final int totalWords;
   final int totalStars;
   final double avgStars;
   final int streak;
@@ -51,18 +57,28 @@ class HandwritingSummary {
   final double? recentCheckCompletionRate;
   final double? recentCheckScore;
   final List<TrendPoint> trend;
+  final AppLanguage language;
 
   List<double> get radarValues => [shape, size, baseline, strokes, consistency];
 
   static const radarLabels = ['Shape', 'Size', 'Baseline', 'Strokes', 'Habit'];
 
+  static List<String> radarLabelsFor(AppLanguage language) => language.isArabic
+      ? const ['الشكل', 'الحجم', 'السطر', 'الخطوات', 'الالتزام']
+      : radarLabels;
+
   bool get onTrack => avgStars >= 2.2 && lettersPractised >= 3;
 
-  factory HandwritingSummary.fromHistory(History h) {
-    final best = plan.bestStars(h);
-    final stars = plan.totalStars(h);
+  factory HandwritingSummary.fromHistory(
+    History h, {
+    AppLanguage language = AppLanguage.en,
+  }) {
+    final totalLetters = plan.letterCountFor(language);
+    final wordsMap = practiceWordsFor(language);
+    final best = plan.bestStars(h, language: language);
+    final stars = plan.totalStars(h, language: language);
     final streak = plan.streakDays(h);
-    final wordsDone = plan.bestStarsFor(h, practiceWords.keys).length;
+    final wordsDone = plan.bestStarsFor(h, wordsMap.keys).length;
     final avgStars = best.isEmpty
         ? 0.0
         : best.values.reduce((a, b) => a + b) / best.length;
@@ -93,11 +109,14 @@ class HandwritingSummary {
     }
 
     final hasData =
-        h.attempts.isNotEmpty || h.checks.isNotEmpty || h.challenges.isNotEmpty;
+        h.attempts.isNotEmpty ||
+        h.checks.isNotEmpty ||
+        h.challenges.isNotEmpty ||
+        h.games.isNotEmpty;
 
     final consistency = hasData
         ? ((streak / 7).clamp(0.0, 1.0) * 0.55 +
-                  (best.length / 26).clamp(0.0, 1.0) * 0.45)
+                  (best.length / totalLetters).clamp(0.0, 1.0) * 0.45)
               .clamp(0.0, 1.0)
         : 0.0;
 
@@ -145,7 +164,9 @@ class HandwritingSummary {
       strokes: meanOf(movementScores),
       consistency: consistency,
       lettersPractised: best.length,
+      totalLetters: totalLetters,
       wordsPractised: wordsDone,
+      totalWords: wordsMap.length,
       totalStars: stars,
       avgStars: avgStars,
       streak: streak,
@@ -153,6 +174,7 @@ class HandwritingSummary {
       recentCheckCompletionRate: recentCheckRate,
       recentCheckScore: recentCheckScore,
       trend: trend,
+      language: language,
     );
   }
 
@@ -161,6 +183,48 @@ class HandwritingSummary {
   String toTextReport(Profile profile, {DateTime? generatedAt}) {
     final when = (generatedAt ?? DateTime.now()).toIso8601String();
     String pct(double v) => '${(v * 100).round()}%';
+    if (profile.language.isArabic) {
+      final buf = StringBuffer()
+        ..writeln('خطي · تقرير تقدّم الخط')
+        ..writeln('======================')
+        ..writeln('تاريخ التقرير: $when')
+        ..writeln(
+          'المتعلم: ${profile.researchCode != null ? '${profile.name} (الرمز ${profile.researchCode})' : profile.name}',
+        )
+        ..writeln(
+          'يد الكتابة: ${profile.hand == Hand.left ? 'اليسار' : 'اليمين'}',
+        )
+        ..writeln()
+        ..writeln('ملخص التمرين')
+        ..writeln('------------')
+        ..writeln('الحروف المتدرّب عليها: $lettersPractised / $totalLetters')
+        ..writeln('الكلمات المتدرّب عليها: $wordsPractised / $totalWords')
+        ..writeln('مجموع النجوم: $totalStars')
+        ..writeln(
+          'متوسط نجوم الحروف: ${lettersPractised == 0 ? 'غير متوفر' : avgStars.toStringAsFixed(1)} / 3.0',
+        )
+        ..writeln('سلسلة الأيام النشطة: $streak')
+        ..writeln()
+        ..writeln('تفصيل مهارات الخط')
+        ..writeln('-----------------');
+      if (!hasData) {
+        buf.writeln('لا توجد جلسات تمرين مسجلة بعد.');
+      } else {
+        buf
+          ..writeln('وضوح الشكل: ${pct(shape)}')
+          ..writeln('التحكم في حجم الحرف: ${pct(size)}')
+          ..writeln('الالتزام بالسطر: ${pct(baseline)}')
+          ..writeln('ترتيب واتجاه الخطوات: ${pct(strokes)}')
+          ..writeln('الانتظام في التمرين: ${pct(consistency)}');
+      }
+      buf
+        ..writeln()
+        ..writeln(
+          'ملاحظة: هذه المؤشرات لدعم التعلم والتمرين ولا تُعد تشخيصاً طبياً.',
+        );
+      return buf.toString();
+    }
+
     final buf = StringBuffer()
       ..writeln('Khatty · Handwriting Progress Report')
       ..writeln('====================================')
@@ -174,8 +238,8 @@ class HandwritingSummary {
       ..writeln()
       ..writeln('Practice Summary')
       ..writeln('----------------')
-      ..writeln('Letters copied: $lettersPractised / 26')
-      ..writeln('Words practised: $wordsPractised / ${practiceWords.length}')
+      ..writeln('Letters copied: $lettersPractised / $totalLetters')
+      ..writeln('Words practised: $wordsPractised / $totalWords')
       ..writeln('Total stars earned: $totalStars')
       ..writeln(
         'Average letter stars: ${lettersPractised == 0 ? 'N/A' : avgStars.toStringAsFixed(1)} / 3.0',

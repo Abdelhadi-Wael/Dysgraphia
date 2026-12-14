@@ -1,6 +1,7 @@
+import '../../core/i18n/app_language.dart';
 import '../../core/models/history.dart';
 
-/// Order in which new letters are suggested: by shared movements, as
+/// Order in which new English letters are suggested: by shared movements, as
 /// handwriting programmes often group them, so each new letter builds on
 /// the last. Round letters that start like "c" first, then straight-line
 /// letters, then arches, then diagonals and the rest.
@@ -11,12 +12,32 @@ const teachingOrder =
     'uyvw'
     'ejkfsxz';
 
-final _letterIds = teachingOrder.split('').toSet();
+/// Order in which new Arabic letters are suggested: grouped by shared stroke
+/// families so each letter builds on the last (28 letters).
+const arabicTeachingOrder =
+    'ابتثني'
+    'دذرزوجحخ'
+    'سشصضطظ'
+    'عغفقكلمه';
+
+String teachingOrderFor(AppLanguage language) =>
+    language.isArabic ? arabicTeachingOrder : teachingOrder;
+
+int letterCountFor(AppLanguage language) => teachingOrderFor(language).length;
+
+final _englishLetterIds = teachingOrder.split('').toSet();
+final _arabicLetterIds = arabicTeachingOrder.split('').toSet();
+
+Set<String> _letterIdsFor(AppLanguage language) =>
+    language.isArabic ? _arabicLetterIds : _englishLetterIds;
 
 /// Best stars per letter from copy attempts (copying is the real test;
-/// tracing is guided). Letters never copied are missing. Warm-up shapes are
-/// not letters and are left out.
-Map<String, int> bestStars(History h) => bestStarsFor(h, _letterIds);
+/// tracing is guided). Letters never copied are missing. Warm-up shapes and
+/// letters from the other language track are left out.
+Map<String, int> bestStars(
+  History h, {
+  AppLanguage language = AppLanguage.en,
+}) => bestStarsFor(h, _letterIdsFor(language));
 
 /// Best copy stars for the given template ids only (letters, shapes or
 /// words).
@@ -31,8 +52,12 @@ Map<String, int> bestStarsFor(History h, Iterable<String> ids) {
   return best;
 }
 
-/// Sum of the best stars of every letter (at most 3 × 26 = 78).
-int totalStars(History h) => bestStars(h).values.fold(0, (a, b) => a + b);
+/// Sum of the best stars of every letter in [language] (at most 3 × 26 = 78
+/// for English, 3 × 28 = 84 for Arabic).
+int totalStars(History h, {AppLanguage language = AppLanguage.en}) =>
+    bestStars(h, language: language).values.fold(0, (a, b) => a + b);
+
+int maxStarsFor(AppLanguage language) => letterCountFor(language) * 3;
 
 /// Days in a row with any practice, counting back from [today]. Practising
 /// yesterday but not yet today keeps the streak alive.
@@ -74,10 +99,15 @@ int todayActivityCount(History h, {DateTime? today}) {
 
 /// Up to [count] letters to practise today: first letters already copied
 /// that still need work (fewest stars first, least recently practised
-/// first), then new letters in [teachingOrder]. At most two "needs work"
+/// first), then new letters in [teachingOrderFor]. At most two "needs work"
 /// letters, so every day also brings something new while letters remain.
-List<String> suggestLetters(History h, {int count = 3}) {
-  final best = bestStars(h);
+List<String> suggestLetters(
+  History h, {
+  int count = 3,
+  AppLanguage language = AppLanguage.en,
+}) {
+  final order = teachingOrderFor(language);
+  final best = bestStars(h, language: language);
   final lastPractised = <String, DateTime>{};
   for (final a in h.attempts) {
     lastPractised[a.letter] = a.at;
@@ -94,7 +124,7 @@ List<String> suggestLetters(History h, {int count = 3}) {
             : lastPractised[a]!.compareTo(lastPractised[b]!);
       });
   final fresh = [
-    for (final c in teachingOrder.split(''))
+    for (final c in order.split(''))
       if (!best.containsKey(c)) c,
   ];
 
