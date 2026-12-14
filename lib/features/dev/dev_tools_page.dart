@@ -6,6 +6,8 @@ import '../../core/storage/progress_store.dart';
 import '../assessment/assessment_page.dart';
 import '../canvas/canvas_playground_page.dart';
 import '../export/drawing_exporter.dart';
+import '../onboarding/onboarding_flow_page.dart';
+import '../onboarding/splash_page.dart';
 import '../templates/letter_gallery_page.dart';
 
 /// Tools for development and research, kept out of the way of normal use
@@ -66,6 +68,23 @@ class _DevToolsPageState extends ConsumerState<DevToolsPage> {
             title: const Text('Letter gallery'),
             subtitle: const Text('All templates with stroke order'),
             onTap: () => _push(const LetterGalleryPage()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Preview splash screen'),
+            subtitle: const Text('Khatty S-00 splash screen'),
+            onTap: () => _push(
+              Scaffold(
+                appBar: AppBar(title: const Text('Splash preview')),
+                body: const SplashPage(),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.slideshow_outlined),
+            title: const Text('Preview onboarding flow'),
+            subtitle: const Text('Welcome, consent, profile setup, hand-over'),
+            onTap: () => _push(const OnboardingFlowPage()),
           ),
           const Divider(),
           Padding(
