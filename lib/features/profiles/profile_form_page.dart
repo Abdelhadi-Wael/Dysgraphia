@@ -42,7 +42,6 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
   late final _name = TextEditingController(text: _seed?.name);
   late final _code = TextEditingController(text: _seed?.researchCode);
   late var _avatar = _seed?.avatar ?? 0;
-  late var _mode = _seed?.mode ?? ProfileMode.kid;
   late var _hand = _seed?.hand ?? Hand.right;
   late var _readAloud = _seed?.readAloud ?? true;
   late var _sounds = _seed?.sounds ?? true;
@@ -72,7 +71,6 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
         Profile.create(
           name: name,
           avatar: _avatar,
-          mode: _mode,
           hand: _hand,
           researchCode: code.isEmpty ? null : code,
           readAloud: _readAloud,
@@ -89,7 +87,6 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
         widget.profile!.copyWith(
           name: name,
           avatar: _avatar,
-          mode: _mode,
           hand: _hand,
           researchCode: () => code.isEmpty ? null : code,
           readAloud: _readAloud,
@@ -101,7 +98,6 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
         Profile.create(
           name: name,
           avatar: _avatar,
-          mode: _mode,
           hand: _hand,
           researchCode: code.isEmpty ? null : code,
           readAloud: _readAloud,
@@ -233,32 +229,6 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
                                 ),
                               ),
                           ],
-                        ),
-                        const SizedBox(height: 20),
-                        Text('Who is it for?', style: text.titleSmall),
-                        const SizedBox(height: 8),
-                        SegmentedButton<ProfileMode>(
-                          segments: const [
-                            ButtonSegment(
-                              value: ProfileMode.kid,
-                              icon: Icon(Icons.child_care),
-                              label: Text('Child'),
-                            ),
-                            ButtonSegment(
-                              value: ProfileMode.adult,
-                              icon: Icon(Icons.person),
-                              label: Text('Adult'),
-                            ),
-                          ],
-                          selected: {_mode},
-                          onSelectionChanged: (s) => setState(() {
-                            _mode = s.single;
-                            // New profiles: children usually need instructions read
-                            // aloud, adults usually don't. Editing keeps the choice.
-                            if (!_editing) {
-                              _readAloud = _mode == ProfileMode.kid;
-                            }
-                          }),
                         ),
                         const SizedBox(height: 20),
                         Text('Writing hand', style: text.titleSmall),

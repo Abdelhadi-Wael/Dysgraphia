@@ -151,7 +151,6 @@ Future<Uint8List> buildParentReportPdf(
                     ),
                     pw.SizedBox(height: 3),
                     pw.Text(
-                      '${profile.mode == ProfileMode.kid ? 'Child' : 'Adult'} - '
                       '${profile.hand == Hand.left ? 'Left' : 'Right'}-handed',
                       style: const pw.TextStyle(fontSize: 11, color: muted),
                     ),

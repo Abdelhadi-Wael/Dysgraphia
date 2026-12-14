@@ -1,8 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/models/profile.dart';
-import '../../core/state/app_data.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/parent_gate.dart';
 import '../parent/parent_results_page.dart';
@@ -15,27 +12,24 @@ import 'games_hub_page.dart';
 /// dual-mode architecture:
 /// - **Child Mode** (default): 3 tabs — Games (`S-13`), My Stars (`S-19`),
 ///   and My Profile (`S-21`), with a floating "Parent Mode" switch pill
-///   protected by an adults-only Parent Gate for child profiles.
+///   protected by an adults-only Parent Gate.
 /// - **Parent Mode**: 2 tabs — Results (`P-01` with 5-axis radar chart) and
 ///   Settings, with a yellow "Child Mode" pill to switch back.
-class MainShell extends ConsumerStatefulWidget {
+class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
   @override
-  ConsumerState<MainShell> createState() => _MainShellState();
+  State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends ConsumerState<MainShell> {
+class _MainShellState extends State<MainShell> {
   var _parentMode = false;
   var _childTab = 0;
   var _parentTab = 0;
 
   Future<void> _toParent() async {
-    final profile = ref.read(appDataProvider).value?.current;
-    if (profile?.mode == ProfileMode.kid) {
-      final passed = await showParentGate(context);
-      if (!passed || !mounted) return;
-    }
+    final passed = await showParentGate(context);
+    if (!passed || !mounted) return;
     setState(() => _parentMode = true);
   }
 

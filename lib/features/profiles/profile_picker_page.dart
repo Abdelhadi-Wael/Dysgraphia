@@ -50,15 +50,11 @@ class ProfilePickerPage extends ConsumerWidget {
                           Text(p.name, style: text.titleMedium),
                           const SizedBox(height: 4),
                           KhattyPillBadge(
-                            label: p.mode == ProfileMode.kid
-                                ? 'Child'
-                                : 'Adult',
-                            background: p.mode == ProfileMode.kid
-                                ? KhattyColors.primarySoft
-                                : KhattyColors.surfaceApp,
-                            foreground: p.mode == ProfileMode.kid
-                                ? KhattyColors.primaryDark
-                                : KhattyColors.textMuted,
+                            label: p.hand == Hand.left
+                                ? 'Left-handed'
+                                : 'Right-handed',
+                            background: KhattyColors.primarySoft,
+                            foreground: KhattyColors.primaryDark,
                           ),
                         ],
                       ),

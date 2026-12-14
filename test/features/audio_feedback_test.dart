@@ -162,19 +162,17 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('profile audio defaults: on for children, speech off for adults', () {
-    final kid = Profile.create(name: 'Sami');
-    final adult = Profile.create(name: 'Nora', mode: ProfileMode.adult);
-    expect((kid.readAloud, kid.sounds), (true, true));
-    expect((adult.readAloud, adult.sounds), (false, true));
+  test('profile audio defaults are on and can be turned off', () {
+    final p = Profile.create(name: 'Sami');
+    expect((p.readAloud, p.sounds), (true, true));
     // Older saved profiles without the fields get the defaults.
     final old = Profile.fromJson(
-      {...kid.toJson()}
+      {...p.toJson()}
         ..remove('readAloud')
         ..remove('sounds'),
     );
     expect((old.readAloud, old.sounds), (true, true));
-    final quiet = kid.copyWith(readAloud: false, sounds: false);
+    final quiet = p.copyWith(readAloud: false, sounds: false);
     final back = Profile.fromJson(quiet.toJson());
     expect((back.readAloud, back.sounds), (false, false));
   });

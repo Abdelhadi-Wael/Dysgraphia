@@ -170,8 +170,7 @@ class HandwritingSummary {
         'Learner: ${profile.researchCode != null ? '${profile.name} (Code ${profile.researchCode})' : profile.name}',
       )
       ..writeln(
-        'Profile: ${profile.mode == ProfileMode.kid ? 'Child' : 'Adult'} · '
-        '${profile.hand == Hand.left ? 'Left' : 'Right'}-handed',
+        'Writing hand: ${profile.hand == Hand.left ? 'Left' : 'Right'}-handed',
       )
       ..writeln()
       ..writeln('Practice Summary')

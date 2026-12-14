@@ -392,7 +392,7 @@ void main() {
       final store = MemoryStore()
         ..profiles = [
           Profile.create(name: 'Sami'),
-          Profile.create(name: 'Nora', mode: ProfileMode.adult),
+          Profile.create(name: 'Nora'),
         ];
       await _launch(tester, store);
 

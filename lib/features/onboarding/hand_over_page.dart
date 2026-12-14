@@ -24,7 +24,6 @@ class HandOverPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final isKid = profile.mode == ProfileMode.kid;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -50,9 +49,7 @@ class HandOverPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            isKid
-                                ? 'Hand the device to ${profile.name} and sit nearby.'
-                                : 'Everything is ready for ${profile.name}.',
+                            'Hand the device to ${profile.name} and sit nearby.',
                             style: text.bodyMedium?.copyWith(
                               color: KhattyColors.textMuted,
                             ),
@@ -113,17 +110,13 @@ class HandOverPage extends StatelessWidget {
                       _TipRow(
                         color: KhattyColors.success,
                         bg: KhattyColors.successSoft,
-                        text: isKid
-                            ? 'Sit beside ${profile.name} without intervening'
-                            : 'Find a comfortable, well-lit surface to write on',
+                        text: 'Sit beside ${profile.name} without intervening',
                       ),
                       const SizedBox(height: 12),
-                      _TipRow(
+                      const _TipRow(
                         color: KhattyColors.primary,
                         bg: KhattyColors.primarySoft,
-                        text: isKid
-                            ? 'Let them guide the pen or finger on their own'
-                            : 'Use a stylus or finger at your natural pace',
+                        text: 'Let them guide the pen or finger on their own',
                       ),
                       const SizedBox(height: 12),
                       const _TipRow(

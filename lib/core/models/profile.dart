@@ -2,39 +2,33 @@ import 'dart:math' as math;
 
 import '../utils/time.dart';
 
-enum ProfileMode { kid, adult }
-
 enum Hand { left, right }
 
-/// Someone who practises on this device.
+/// A learner practising on this device.
 class Profile {
   Profile({
     required this.id,
     required this.name,
     this.avatar = 0,
-    this.mode = ProfileMode.kid,
     this.hand = Hand.right,
     this.researchCode,
-    bool? readAloud,
+    this.readAloud = true,
     this.sounds = true,
     DateTime? createdAt,
-  }) : readAloud = readAloud ?? mode == ProfileMode.kid,
-       createdAt = utcMillis(createdAt ?? DateTime.now());
+  }) : createdAt = utcMillis(createdAt ?? DateTime.now());
 
   /// Creates a profile with a fresh random id.
   factory Profile.create({
     required String name,
     int avatar = 0,
-    ProfileMode mode = ProfileMode.kid,
     Hand hand = Hand.right,
     String? researchCode,
-    bool? readAloud,
+    bool readAloud = true,
     bool sounds = true,
   }) => Profile(
     id: newId(),
     name: name,
     avatar: avatar,
-    mode: mode,
     hand: hand,
     researchCode: researchCode,
     readAloud: readAloud,
@@ -48,15 +42,13 @@ class Profile {
 
   /// Index into the avatar pictures (see profile_avatar.dart).
   final int avatar;
-  final ProfileMode mode;
   final Hand hand;
 
   /// Optional code like "P01" used in exported files instead of the name,
   /// so research data never contains real names.
   final String? researchCode;
 
-  /// Read instructions and tips aloud. On by default for children, who may
-  /// not read yet; off by default for adults.
+  /// Read instructions and tips aloud.
   final bool readAloud;
 
   /// Play sound effects (stars, finishing, a gentle "try again").
@@ -66,7 +58,6 @@ class Profile {
   Profile copyWith({
     String? name,
     int? avatar,
-    ProfileMode? mode,
     Hand? hand,
     String? Function()? researchCode,
     bool? readAloud,
@@ -75,7 +66,6 @@ class Profile {
     id: id,
     name: name ?? this.name,
     avatar: avatar ?? this.avatar,
-    mode: mode ?? this.mode,
     hand: hand ?? this.hand,
     researchCode: researchCode != null ? researchCode() : this.researchCode,
     readAloud: readAloud ?? this.readAloud,
@@ -87,7 +77,6 @@ class Profile {
     'id': id,
     'name': name,
     'avatar': avatar,
-    'mode': mode.name,
     'hand': hand.name,
     'researchCode': researchCode,
     'readAloud': readAloud,
@@ -99,11 +88,10 @@ class Profile {
     id: j['id'] as String,
     name: j['name'] as String,
     avatar: (j['avatar'] as num?)?.toInt() ?? 0,
-    mode: ProfileMode.values.byName(j['mode'] as String? ?? 'kid'),
     hand: Hand.values.byName(j['hand'] as String? ?? 'right'),
     researchCode: j['researchCode'] as String?,
-    // Older files have no audio settings: use the defaults for the mode.
-    readAloud: j['readAloud'] as bool?,
+    // Older files have no audio settings: default to on.
+    readAloud: j['readAloud'] as bool? ?? true,
     sounds: j['sounds'] as bool? ?? true,
     createdAt: DateTime.parse(j['createdAt'] as String),
   );

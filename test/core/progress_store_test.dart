@@ -37,7 +37,6 @@ void main() {
     final p = Profile.create(
       name: 'Sami',
       avatar: 3,
-      mode: ProfileMode.kid,
       hand: Hand.left,
       researchCode: 'P07',
     );

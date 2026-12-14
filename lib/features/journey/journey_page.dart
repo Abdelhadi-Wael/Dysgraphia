@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/history.dart';
-import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
@@ -120,9 +119,7 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            p.mode == ProfileMode.kid
-                                ? "${p.name}'s writing journey"
-                                : 'Your writing journey',
+                            "${p.name}'s writing journey",
                             style: text.titleLarge?.copyWith(
                               color: KhattyColors.childInk,
                             ),

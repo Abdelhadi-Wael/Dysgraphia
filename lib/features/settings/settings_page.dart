@@ -80,7 +80,6 @@ class SettingsPage extends ConsumerWidget {
                                 ?.copyWith(color: KhattyColors.childInk),
                           ),
                           subtitle: Text(
-                            '${p.mode == ProfileMode.kid ? 'Child' : 'Adult'} · '
                             '${p.hand == Hand.left ? 'Left' : 'Right'}-handed'
                             '${p.researchCode != null ? ' · Code ${p.researchCode}' : ''}',
                           ),

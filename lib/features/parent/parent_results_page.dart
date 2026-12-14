@@ -196,7 +196,7 @@ class ParentResultsPage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${p.name} · ${p.mode == ProfileMode.kid ? 'Child' : 'Adult'}',
+                                  p.name,
                                   style: text.titleMedium?.copyWith(
                                     color: KhattyColors.childInk,
                                     fontWeight: FontWeight.w700,
