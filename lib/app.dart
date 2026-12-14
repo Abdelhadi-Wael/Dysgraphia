@@ -17,7 +17,7 @@ final appAudioProvider = Provider<DeviceAudio>((ref) {
   return audio;
 });
 
-class DysgraphiaApp extends StatelessWidget {
+class DysgraphiaApp extends ConsumerWidget {
   const DysgraphiaApp({super.key});
 
   /// Khatty design system theme: warm cream paper surface, Cairo typography,
@@ -25,10 +25,14 @@ class DysgraphiaApp extends StatelessWidget {
   static ThemeData theme(Brightness b) => KhattyTheme.build(b);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(effectiveLanguageProvider);
     return MaterialApp(
-      title: AppInfo.displayName,
+      title: language.isArabic ? 'خطي' : AppInfo.displayName,
       debugShowCheckedModeBanner: false,
+      locale: language.locale,
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
       // Light even when the device is in dark mode: easier to read, and
@@ -52,9 +56,11 @@ class _AudioBinder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final audio = ref.watch(appAudioProvider);
     final profile = ref.watch(appDataProvider).value?.current;
+    final language = ref.watch(effectiveLanguageProvider);
     audio
       ..speech = profile?.readAloud ?? false
-      ..sounds = profile?.sounds ?? false;
+      ..sounds = profile?.sounds ?? false
+      ..language = language;
     return WritingHandScope(
       hand: profile?.hand ?? Hand.right,
       child: AppAudioScope(audio: audio, child: child),
