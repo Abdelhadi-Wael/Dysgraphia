@@ -134,14 +134,44 @@ void main() {
     final store = MemoryStore();
     await _launch(tester, store);
 
-    // Welcome: a name is required.
-    expect(find.text('Welcome to Handwriting Helper'), findsOneWidget);
-    await _tapText(tester, "Let's start");
+    // First-run onboarding: OB-01 -> OB-02 -> OB-03 -> Consent -> Setup -> Hand-Over.
+    expect(find.text('Welcome to Khatty!'), findsOneWidget);
+    await _tapText(tester, 'Next');
+    await tester.pumpAndSettle();
+    expect(find.text('Write, play, and collect stars'), findsOneWidget);
+    await _tapText(tester, 'Next');
+    await tester.pumpAndSettle();
+    expect(find.text('Calm insights for parents'), findsOneWidget);
+    await _tapText(tester, 'Get started');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Before we begin'), findsOneWidget);
+    await _tapText(tester, 'Agree & continue');
+    await tester.pumpAndSettle();
+
+    // Child setup: a name is required + live pen test responds to drawing.
+    expect(find.text('Set up your learner'), findsOneWidget);
+    await _tapText(tester, 'Save & continue');
     await tester.pump();
     expect(find.text('Enter a name'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('profile-name')), 'Sami');
     await tester.tap(find.byKey(const Key('avatar-2')));
-    await _tapText(tester, "Let's start");
+    final penPad = find.byKey(const Key('profile-pen-test'));
+    await tester.ensureVisible(penPad);
+    await tester.pumpAndSettle();
+    final padCenter = tester.getCenter(penPad);
+    final gesture = await tester.startGesture(padCenter - const Offset(30, 0));
+    await gesture.moveTo(padCenter + const Offset(30, 10));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Input detected'), findsOneWidget);
+
+    await _tapText(tester, 'Save & continue');
+    await tester.pumpAndSettle();
+
+    // Hand-over screen before entering Child Mode.
+    expect(find.text('Ready to play?'), findsOneWidget);
+    await _tapText(tester, "Ready, let's start!");
     await tester.pumpAndSettle();
 
     // Child Mode Games Hub opens first, then tap Writing Adventure.
@@ -196,7 +226,10 @@ void main() {
     expect(find.text('What shall we play today?'), findsOneWidget);
     await tester.tap(find.text('My Stars'));
     await tester.pumpAndSettle();
-    expect(find.text('My Badges'), findsOneWidget);
+    expect(find.text('Play to earn your first badge!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('rewards-empty-play')));
+    await tester.pumpAndSettle();
+    expect(find.text('What shall we play today?'), findsOneWidget);
 
     await tester.tap(find.text('My Profile'));
     await tester.pumpAndSettle();
@@ -238,6 +271,35 @@ void main() {
     await tester.tap(find.byKey(const Key('word-hub-continue')));
     await tester.pumpAndSettle();
     expect(find.text('Word: go'), findsOneWidget);
+  });
+
+  testWidgets('Privacy & data lets a parent reset practice history', (
+    tester,
+  ) async {
+    final sami = Profile.create(name: 'Sami');
+    final store = MemoryStore()
+      ..profiles = [sami]
+      ..histories[sami.id] = History(
+        challenges: [ChallengeRecord(number: 1, stars: 3)],
+      );
+    await _launch(tester, store);
+
+    await _openParentSettings(tester);
+    await tester.scrollUntilVisible(find.text('Privacy & data'), 150);
+    await tester.tap(find.text('Privacy & data'));
+    await tester.pumpAndSettle();
+    expect(find.text('Before we begin'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('reset-history-button')),
+      150,
+    );
+    await tester.tap(find.byKey(const Key('reset-history-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+
+    expect(store.histories[sami.id], isNull);
   });
 
   testWidgets('the journey climbs: next challenge above, banner below', (

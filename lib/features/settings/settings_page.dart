@@ -12,6 +12,7 @@ import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../assessment/assessment_page.dart';
 import '../dev/dev_tools_page.dart';
+import '../onboarding/consent_page.dart';
 import '../profiles/profile_avatar.dart';
 import '../profiles/profile_form_page.dart';
 import '../progress/progress_page.dart';
@@ -216,6 +217,83 @@ class SettingsPage extends ConsumerWidget {
                               ),
                               const Divider(height: 1),
                             ],
+                            ListTile(
+                              leading: const Icon(Icons.privacy_tip_outlined),
+                              title: const Text('Privacy & data'),
+                              subtitle: const Text(
+                                'Data handling and reset practice history',
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => push(
+                                ConsentPage(
+                                  showAppBar: true,
+                                  footerActions: OutlinedButton.icon(
+                                    key: const Key('reset-history-button'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: KhattyColors.riskHigh,
+                                      side: const BorderSide(
+                                        color: KhattyColors.riskHigh,
+                                      ),
+                                      minimumSize: const Size.fromHeight(52),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.delete_sweep_outlined,
+                                    ),
+                                    label: Text(
+                                      "Reset ${p.name}'s practice history",
+                                    ),
+                                    onPressed: () async {
+                                      final ok = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                          title: Text(
+                                            "Reset ${p.name}'s history?",
+                                          ),
+                                          content: const Text(
+                                            'This clears all stars, challenges, '
+                                            'and checks for this profile on this '
+                                            'device. Exported files are kept.',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx, false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            FilledButton(
+                                              style: FilledButton.styleFrom(
+                                                backgroundColor:
+                                                    KhattyColors.riskHigh,
+                                              ),
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx, true),
+                                              child: const Text('Reset'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (ok != true || !context.mounted) {
+                                        return;
+                                      }
+                                      await ref
+                                          .read(appDataProvider.notifier)
+                                          .clearCurrentHistory();
+                                      if (!context.mounted) return;
+                                      Navigator.of(context).pop();
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                "${p.name}'s history was reset",
+                                              ),
+                                            ),
+                                          );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Divider(height: 1),
                             ListTile(
                               leading: const Icon(Icons.info_outline),
                               title: const Text('About'),

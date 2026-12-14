@@ -96,7 +96,10 @@ class _MainShellState extends ConsumerState<MainShell> {
         index: _childTab,
         children: [
           GamesHubPage(onSwitchToParent: _toParent),
-          RewardsPage(onSwitchToParent: _toParent),
+          RewardsPage(
+            onSwitchToParent: _toParent,
+            onGoToGames: () => setState(() => _childTab = 0),
+          ),
           ChildProfilePage(onSwitchToParent: _toParent),
         ],
       ),

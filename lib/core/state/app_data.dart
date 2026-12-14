@@ -151,6 +151,16 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
     return _saveHistory(data.history.withChallenge(c));
   }
 
+  /// Clears all practice attempts, challenges, and checks for the current
+  /// profile while keeping the profile itself.
+  Future<void> clearCurrentHistory() async {
+    final data = _data;
+    final current = data?.current;
+    if (data == null || current == null) return;
+    await _store.deleteHistory(current.id);
+    state = AsyncData(data.copyWith(history: History.empty));
+  }
+
   Future<void> _saveHistory(History h) async {
     final data = _data;
     final current = data?.current;

@@ -13,6 +13,10 @@ import 'package:dysgraphia_app/features/exercises/trace/trace_view.dart';
 import 'package:dysgraphia_app/features/home/main_shell.dart';
 import 'package:dysgraphia_app/features/journey/challenge_page.dart';
 import 'package:dysgraphia_app/features/journey/journey.dart';
+import 'package:dysgraphia_app/features/onboarding/consent_page.dart';
+import 'package:dysgraphia_app/features/onboarding/hand_over_page.dart';
+import 'package:dysgraphia_app/features/onboarding/onboarding_flow_page.dart';
+import 'package:dysgraphia_app/features/onboarding/splash_page.dart';
 import 'package:dysgraphia_app/features/parent/parent_results_page.dart';
 import 'package:dysgraphia_app/features/profiles/child_profile_page.dart';
 import 'package:dysgraphia_app/features/profiles/profile_form_page.dart';
@@ -85,6 +89,11 @@ class _Shell extends ConsumerWidget {
 void main() {
   final sami = Profile.create(name: 'Sami');
   final screens = <String, Widget Function()>{
+    'splash': () => const SplashPage(),
+    'onboarding': () => const OnboardingFlowPage(),
+    'consent': () => ConsentPage(onAgree: () {}, onBack: () {}),
+    'hand over': () =>
+        HandOverPage(profile: sami, onStart: () {}, onBack: () {}),
     'welcome': () => const ProfileFormPage(firstRun: true),
     'edit profile': () => ProfileFormPage(profile: sami),
     'picker': () => ProfilePickerPage(

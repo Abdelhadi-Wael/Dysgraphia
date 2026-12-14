@@ -8,15 +8,24 @@ import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import 'practice_plan.dart';
 import 'progress_page.dart';
 
-/// Child Mode "My Stars" tab matching Figma `S-19_ChildRewards_Mobile`:
-/// yellow trophy banner, lavender 7-day streak card, and 3x2 hexagonal badges.
+/// Child Mode "My Stars" tab matching Figma `S-19_ChildRewards_Mobile` and
+/// `S-19b_ChildRewards_Empty`:
+/// - Empty state: Qalloum card with 3 locked badge hexagons and "Let's play" CTA.
+/// - Active state: yellow trophy banner, lavender 7-day streak card, and 3x2
+///   hexagonal badges.
 class RewardsPage extends ConsumerWidget {
-  const RewardsPage({super.key, required this.onSwitchToParent});
+  const RewardsPage({
+    super.key,
+    required this.onSwitchToParent,
+    this.onGoToGames,
+  });
 
   final VoidCallback onSwitchToParent;
+  final VoidCallback? onGoToGames;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,6 +84,8 @@ class RewardsPage extends ConsumerWidget {
       ),
     ];
 
+    final isEmpty = stars == 0 && h.challenges.isEmpty && h.attempts.isEmpty;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -86,90 +97,166 @@ class RewardsPage extends ConsumerWidget {
                 KhattyChildHeader(
                   name: p.name,
                   avatar: p.avatar,
+                  titleOverride: isEmpty ? 'My Stars' : null,
                   onSwitchToParent: onSwitchToParent,
                 ),
                 const SizedBox(height: 14),
-                KhattyPastelCard(
-                  background: KhattyColors.starSoft,
-                  padding: const EdgeInsets.all(20),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ProgressPage(),
+                if (isEmpty) ...[
+                  KhattyPastelCard(
+                    key: const Key('rewards-empty-card'),
+                    background: KhattyColors.surfaceCard,
+                    borderColor: KhattyColors.surfaceBorder,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 28,
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      const _TrophyIllustration(),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      children: [
+                        const QalloumMascot(
+                          pose: QalloumPose.wave,
+                          height: 112,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Play to earn your first badge!',
+                          textAlign: TextAlign.center,
+                          style: text.headlineSmall?.copyWith(
+                            color: KhattyColors.childInk,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Every game brings you closer to a new badge.',
+                          textAlign: TextAlign.center,
+                          style: text.bodyMedium?.copyWith(
+                            color: KhattyColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              stars > 0
-                                  ? "You're a superstar!"
-                                  : 'Ready for your first star?',
-                              style: text.headlineSmall?.copyWith(
-                                color: KhattyColors.childInk,
+                            for (var i = 0; i < 3; i++) ...[
+                              if (i > 0) const SizedBox(width: 14),
+                              SizedBox(
+                                width: 64,
+                                height: 68,
+                                child: CustomPaint(
+                                  painter: const _HexPainter(
+                                    topColor: Color(0xFFD0D9E4),
+                                    bottomColor: Color(0xFF9AA8B8),
+                                  ),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.lock_outline_rounded,
+                                      size: 26,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'You collected $stars ${stars == 1 ? 'star' : 'stars'} so far.',
-                              style: text.bodyMedium?.copyWith(
-                                color: KhattyColors.textMuted,
-                              ),
-                            ),
+                            ],
                           ],
                         ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            key: const Key('rewards-empty-play'),
+                            onPressed: onGoToGames,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(56),
+                            ),
+                            child: const Text("Let's play"),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  KhattyPastelCard(
+                    background: KhattyColors.starSoft,
+                    padding: const EdgeInsets.all(20),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ProgressPage(),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const _TrophyIllustration(),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                stars > 0
+                                    ? "You're a superstar!"
+                                    : 'Ready for your first star?',
+                                style: text.headlineSmall?.copyWith(
+                                  color: KhattyColors.childInk,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'You collected $stars ${stars == 1 ? 'star' : 'stars'} so far.',
+                                style: text.bodyMedium?.copyWith(
+                                  color: KhattyColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _StreakWeekCard(streak: streak, history: h),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'My Badges',
+                          style: text.headlineSmall?.copyWith(
+                            color: KhattyColors.childInk,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ProgressPage(),
+                          ),
+                        ),
+                        child: const Text('All letters'),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                _StreakWeekCard(streak: streak, history: h),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'My Badges',
-                        style: text.headlineSmall?.copyWith(
-                          color: KhattyColors.childInk,
-                        ),
-                      ),
+                  const SizedBox(height: 10),
+                  KhattyPastelCard(
+                    background: KhattyColors.surfaceCard,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 20,
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const ProgressPage(),
-                        ),
-                      ),
-                      child: const Text('All letters'),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 0.92,
+                          ),
+                      itemCount: badges.length,
+                      itemBuilder: (_, i) => _HexBadgeTile(badge: badges[i]),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                KhattyPastelCard(
-                  background: KhattyColors.surfaceCard,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 20,
                   ),
-                  child: GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 16,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.92,
-                        ),
-                    itemCount: badges.length,
-                    itemBuilder: (_, i) => _HexBadgeTile(badge: badges[i]),
-                  ),
-                ),
+                ],
               ],
             ),
           ),

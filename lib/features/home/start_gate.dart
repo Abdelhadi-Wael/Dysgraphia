@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/state/app_data.dart';
-import '../profiles/profile_form_page.dart';
+import '../onboarding/onboarding_flow_page.dart';
+import '../onboarding/splash_page.dart';
 import '../profiles/profile_picker_page.dart';
 import 'main_shell.dart';
 
@@ -16,8 +17,7 @@ class StartGate extends ConsumerWidget {
     return ref
         .watch(appDataProvider)
         .when(
-          loading: () =>
-              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () => const SplashPage(),
           error: (e, _) => Scaffold(
             body: Center(
               child: Column(
@@ -36,7 +36,7 @@ class StartGate extends ConsumerWidget {
             ),
           ),
           data: (d) => d.profiles.isEmpty
-              ? const ProfileFormPage(firstRun: true)
+              ? const OnboardingFlowPage()
               : d.current == null
               ? ProfilePickerPage(profiles: d.profiles)
               : const MainShell(),
