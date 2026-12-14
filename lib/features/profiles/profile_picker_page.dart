@@ -47,14 +47,11 @@ class ProfilePickerPage extends ConsumerWidget {
                         children: [
                           ProfileAvatar(avatar: p.avatar, size: 72),
                           const SizedBox(height: 12),
-                          Text(p.name, style: text.titleMedium),
-                          const SizedBox(height: 4),
-                          KhattyPillBadge(
-                            label: p.hand == Hand.left
-                                ? 'Left-handed'
-                                : 'Right-handed',
-                            background: KhattyColors.primarySoft,
-                            foreground: KhattyColors.primaryDark,
+                          Text(
+                            p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium,
                           ),
                         ],
                       ),
@@ -85,12 +82,12 @@ class ProfilePickerPage extends ConsumerWidget {
                         const SizedBox(height: 12),
                         Text(
                           'Add someone',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: text.titleMedium?.copyWith(
                             color: KhattyColors.primaryDark,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        const SizedBox(height: 26),
                       ],
                     ),
                   ),
