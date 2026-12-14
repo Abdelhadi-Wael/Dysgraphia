@@ -18,6 +18,7 @@ import '../canvas/writing_controller.dart';
 import '../canvas/writing_shortcuts.dart';
 import '../export/drawing_exporter.dart';
 import 'assessment_result.dart';
+import 'assessment_scorer.dart';
 import 'assessment_task.dart';
 
 /// Runs the handwriting check task by task, then saves everything as one
@@ -108,6 +109,7 @@ class _AssessmentPageState extends State<AssessmentPage> {
       tasks: _results,
       participant: widget.participant,
     );
+    final score = const AssessmentScorer().score(result);
     File? file;
     try {
       file = await _exporter.saveJson(
@@ -115,7 +117,7 @@ class _AssessmentPageState extends State<AssessmentPage> {
           'assessment_${widget.participant ?? 'anon'}',
           result.createdAt,
         ),
-        result.toJson(),
+        {...result.toJson(), 'indicators': score.toJson()},
       );
       if (mounted) setState(() => _savedFile = file);
     } catch (e) {

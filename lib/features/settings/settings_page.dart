@@ -11,6 +11,7 @@ import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../assessment/assessment_page.dart';
+import '../assessment/assessment_scorer.dart';
 import '../dev/dev_tools_page.dart';
 import '../onboarding/consent_page.dart';
 import '../profiles/profile_avatar.dart';
@@ -152,17 +153,24 @@ class SettingsPage extends ConsumerWidget {
                           onTap: () => push(
                             AssessmentPage(
                               participant: p.researchCode,
-                              onSaved: (result, file) => ref
-                                  .read(appDataProvider.notifier)
-                                  .addCheck(
-                                    CheckRecord(
-                                      tasks: result.tasks.length,
-                                      skipped: result.tasks
-                                          .where((t) => t.skipped)
-                                          .length,
-                                      file: file?.path,
-                                    ),
-                                  ),
+                              onSaved: (result, file) {
+                                final scored = const AssessmentScorer().score(
+                                  result,
+                                );
+                                ref
+                                    .read(appDataProvider.notifier)
+                                    .addCheck(
+                                      CheckRecord(
+                                        tasks: result.tasks.length,
+                                        skipped: result.tasks
+                                            .where((t) => t.skipped)
+                                            .length,
+                                        file: file?.path,
+                                        overallScore: scored.overall,
+                                        taskScores: scored.taskScores,
+                                      ),
+                                    );
+                              },
                             ),
                           ),
                         ),

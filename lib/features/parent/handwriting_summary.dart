@@ -3,6 +3,18 @@ import '../../core/models/profile.dart';
 import '../progress/practice_plan.dart' as plan;
 import '../words/word_templates.dart';
 
+/// One daily aggregated point in the multi-session progress trend chart.
+class TrendPoint {
+  const TrendPoint({required this.day, required this.score});
+
+  final DateTime day;
+
+  /// Average handwriting indicator (`0..1`) for [day].
+  final double score;
+
+  String get shortLabel => '${day.month}/${day.day}';
+}
+
 /// Aggregated handwriting quality and practice metrics computed from a
 /// learner's [History], used by Parent Results and parent/therapist exports.
 class HandwritingSummary {
@@ -20,6 +32,8 @@ class HandwritingSummary {
     required this.streak,
     required this.checksCompleted,
     required this.recentCheckCompletionRate,
+    required this.recentCheckScore,
+    required this.trend,
   });
 
   final bool hasData;
@@ -35,6 +49,8 @@ class HandwritingSummary {
   final int streak;
   final int checksCompleted;
   final double? recentCheckCompletionRate;
+  final double? recentCheckScore;
+  final List<TrendPoint> trend;
 
   List<double> get radarValues => [shape, size, baseline, strokes, consistency];
 
@@ -87,6 +103,7 @@ class HandwritingSummary {
         : 0.0;
 
     double? recentCheckRate;
+    double? recentCheckScore;
     if (h.checks.isNotEmpty) {
       final last = h.checks.last;
       if (last.tasks > 0) {
@@ -95,7 +112,31 @@ class HandwritingSummary {
           1.0,
         );
       }
+      recentCheckScore = last.overallScore;
     }
+
+    // Group scored attempts & checks by local calendar day for the trend line.
+    final dailyBuckets = <DateTime, List<double>>{};
+    void addBucket(DateTime at, double score) {
+      final local = at.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      dailyBuckets.putIfAbsent(day, () => []).add(score.clamp(0.0, 1.0));
+    }
+
+    for (final a in h.attempts) {
+      addBucket(a.at, a.overall);
+    }
+    for (final c in h.checks) {
+      if (c.overallScore != null) addBucket(c.at, c.overallScore!);
+    }
+    final sortedDays = dailyBuckets.keys.toList()..sort();
+    final recentDays = sortedDays.length > 10
+        ? sortedDays.sublist(sortedDays.length - 10)
+        : sortedDays;
+    final trend = [
+      for (final d in recentDays)
+        TrendPoint(day: d, score: meanOf(dailyBuckets[d]!)),
+    ];
 
     return HandwritingSummary(
       hasData: hasData,
@@ -111,6 +152,8 @@ class HandwritingSummary {
       streak: streak,
       checksCompleted: h.checks.length,
       recentCheckCompletionRate: recentCheckRate,
+      recentCheckScore: recentCheckScore,
+      trend: trend,
     );
   }
 
@@ -144,7 +187,8 @@ class HandwritingSummary {
 
     if (recentCheckCompletionRate != null) {
       buf.writeln(
-        'Latest check completion: ${pct(recentCheckCompletionRate!)}',
+        'Latest check completion: ${pct(recentCheckCompletionRate!)}'
+        '${recentCheckScore != null ? ' · Indicator: ${pct(recentCheckScore!)}' : ''}',
       );
     }
 
