@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/fit_or_scroll.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
@@ -84,23 +85,42 @@ class _ChallengePageState extends State<ChallengePage> {
       final stars = math.max(1, _bestStars);
       widget.onComplete?.call(stars);
       final audio = AppAudioScope.of(context);
+      final l = context.l10n;
       audio.play(Sfx.success);
       audio.say(
-        'Challenge ${widget.challenge.number} complete! You got $stars '
-        '${stars == 1 ? 'star' : 'stars'}.',
+        l.t(
+          'Challenge ${widget.challenge.displayNumber} complete! You got $stars '
+              '${stars == 1 ? 'star' : 'stars'}.',
+          'أكملت التحدّي ${widget.challenge.displayNumber}! حصلت على $stars نجوم.',
+        ),
       );
     }
   }
 
-  String _nextLabel() {
+  String _stepTitle(_Step step, L10n l) => switch (step.kind) {
+    _Kind.warmUp => l.t(
+      'Warm-up: ${l.warmUpLabel(step.template.letter, step.template.label)}',
+      'إحماء: ${l.warmUpLabel(step.template.letter, step.template.label)}',
+    ),
+    _Kind.watch => l.t('Watch', 'شاهد'),
+    _Kind.trace => l.t('Trace', 'تتبّع'),
+    _Kind.copy => l.t('Copy', 'انسخ'),
+    _Kind.review => l.t('Review', 'مراجعة'),
+    _Kind.done => l.t('Done', 'تم'),
+  };
+
+  String _nextLabel(L10n l) {
     final following = _steps[_index + 1];
     return switch (following.kind) {
-      _Kind.watch => 'Next: ${_letter.label.toLowerCase()}',
-      _Kind.trace => 'Trace it',
-      _Kind.copy => 'Copy it',
-      _Kind.review => 'Next: review',
-      _Kind.done => 'Finish',
-      _Kind.warmUp => 'Next',
+      _Kind.watch => l.t(
+        'Next: ${_letter.label.toLowerCase()}',
+        'التالي: ${_letter.label}',
+      ),
+      _Kind.trace => l.t('Trace it', 'تتبّعه'),
+      _Kind.copy => l.t('Copy it', 'انسخه'),
+      _Kind.review => l.t('Next: review', 'التالي: مراجعة'),
+      _Kind.done => l.t('Finish', 'إنهاء'),
+      _Kind.warmUp => l.next,
     };
   }
 
@@ -116,12 +136,16 @@ class _ChallengePageState extends State<ChallengePage> {
   @override
   Widget build(BuildContext context) {
     final step = _step;
+    final l = context.l10n;
     // Steps that do something (not the final celebration), for progress.
     final total = _steps.length - 1;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Challenge ${widget.challenge.number} · ${_letter.label.toLowerCase()}',
+          l.t(
+            'Challenge ${widget.challenge.displayNumber} · ${_letter.label.toLowerCase()}',
+            'التحدّي ${widget.challenge.displayNumber} · ${_letter.label}',
+          ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(44),
@@ -135,7 +159,7 @@ class _ChallengePageState extends State<ChallengePage> {
                 // never jumps sideways.
                 IconButton(
                   key: const Key('previous-step'),
-                  tooltip: 'Previous step',
+                  tooltip: l.t('Previous step', 'الخطوة السابقة'),
                   icon: const Icon(Icons.chevron_left),
                   onPressed: _index > 0 && step.kind != _Kind.done
                       ? _previous
@@ -145,8 +169,11 @@ class _ChallengePageState extends State<ChallengePage> {
                   flex: 3,
                   child: Text(
                     step.kind == _Kind.done
-                        ? 'Finished'
-                        : 'Step ${_index + 1} of $total · ${step.title}',
+                        ? l.t('Finished', 'اكتمل')
+                        : l.t(
+                            'Step ${_index + 1} of $total · ${_stepTitle(step, l)}',
+                            'الخطوة ${_index + 1} من $total · ${_stepTitle(step, l)}',
+                          ),
                     key: const Key('challenge-step'),
                     style: Theme.of(context).textTheme.labelLarge,
                     maxLines: 1,
@@ -181,17 +208,17 @@ class _ChallengePageState extends State<ChallengePage> {
             _Kind.warmUp || _Kind.trace => ExerciseHeights.trace,
             _Kind.copy || _Kind.review => ExerciseHeights.copy,
           },
-          child: KeyedSubtree(key: ValueKey(_index), child: _body(step)),
+          child: KeyedSubtree(key: ValueKey(_index), child: _body(step, l)),
         ),
       ),
     );
   }
 
-  Widget _body(_Step step) => switch (step.kind) {
+  Widget _body(_Step step, L10n l) => switch (step.kind) {
     _Kind.warmUp || _Kind.trace => TraceView(
       template: step.template,
       onNext: _next,
-      nextLabel: _nextLabel(),
+      nextLabel: _nextLabel(l),
       onFinished: (d, s, retries) => _report(
         makeAttempt(
           step.template.letter,
@@ -205,7 +232,7 @@ class _ChallengePageState extends State<ChallengePage> {
     _Kind.watch => WatchView(
       template: step.template,
       onNext: _next,
-      nextLabel: _nextLabel(),
+      nextLabel: _nextLabel(l),
     ),
     _Kind.copy || _Kind.review => CopyView(
       template: step.template,
@@ -217,7 +244,7 @@ class _ChallengePageState extends State<ChallengePage> {
         _report(makeAttempt(step.template.letter, PracticeKind.copy, d, s));
       },
       onNext: _next,
-      nextLabel: _nextLabel(),
+      nextLabel: _nextLabel(l),
     ),
     _Kind.done => _Celebration(
       challenge: widget.challenge,
@@ -241,6 +268,7 @@ class _Celebration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -253,7 +281,10 @@ class _Celebration extends StatelessWidget {
               const QalloumMascot(pose: QalloumPose.celebrate, height: 84),
               const SizedBox(height: 10),
               Text(
-                'Challenge ${challenge.number} complete!',
+                l.t(
+                  'Challenge ${challenge.displayNumber} complete!',
+                  'أكملت التحدّي ${challenge.displayNumber}!',
+                ),
                 style: text.headlineMedium?.copyWith(
                   color: KhattyColors.childInk,
                 ),
@@ -287,8 +318,14 @@ class _Celebration extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 hasNext
-                    ? 'Challenge ${challenge.number + 1} is now open.'
-                    : 'You finished the whole journey!',
+                    ? l.t(
+                        'Challenge ${challenge.displayNumber + 1} is now open.',
+                        'التحدّي ${challenge.displayNumber + 1} مفتوح الآن.',
+                      )
+                    : l.t(
+                        'You finished the whole journey!',
+                        'أنهيت الرحلة بالكامل!',
+                      ),
                 style: text.titleMedium?.copyWith(
                   color: KhattyColors.primaryDark,
                 ),
@@ -299,7 +336,7 @@ class _Celebration extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
                 style: FilledButton.styleFrom(minimumSize: const Size(220, 54)),
                 icon: const Icon(Icons.route),
-                label: const Text('Back to journey'),
+                label: Text(l.t('Back to journey', 'العودة للرحلة')),
               ),
             ],
           ),

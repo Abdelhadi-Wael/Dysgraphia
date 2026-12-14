@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_language.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
@@ -16,8 +18,12 @@ class WordHubPage extends ConsumerWidget {
 
   /// Returns `(wordId, queue)` for the best next word to practise:
   /// first an unattempted word, otherwise the lowest-star word.
-  static (String, List<String>) nextWordTarget(Map<String, int> best) {
-    for (final group in wordGroups) {
+  static (String, List<String>) nextWordTarget(
+    Map<String, int> best, {
+    AppLanguage language = AppLanguage.en,
+  }) {
+    final groups = wordGroupsFor(language);
+    for (final group in groups) {
       for (var i = 0; i < group.words.length; i++) {
         final id = 'word-${group.words[i]}';
         if (!best.containsKey(id)) {
@@ -25,10 +31,10 @@ class WordHubPage extends ConsumerWidget {
         }
       }
     }
-    var weakestGroup = wordGroups.first;
+    var weakestGroup = groups.first;
     var weakestIndex = 0;
     var lowestStars = 4;
-    for (final group in wordGroups) {
+    for (final group in groups) {
       for (var i = 0; i < group.words.length; i++) {
         final stars = best['word-${group.words[i]}'] ?? 0;
         if (stars < lowestStars) {
@@ -51,11 +57,15 @@ class WordHubPage extends ConsumerWidget {
     if (data == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final lang = ref.watch(effectiveLanguageProvider);
+    final l = context.l10n;
     final history = data.history;
-    final wordBest = bestStarsFor(history, practiceWords.keys);
+    final groups = wordGroupsFor(lang);
+    final wordsMap = practiceWordsFor(lang);
+    final wordBest = bestStarsFor(history, wordsMap.keys);
     final wordsDone = wordBest.length;
-    final (nextId, nextQueue) = nextWordTarget(wordBest);
-    final nextWord = practiceWords[nextId]!.word;
+    final (nextId, nextQueue) = nextWordTarget(wordBest, language: lang);
+    final nextWord = wordsMap[nextId]!.word;
     final text = Theme.of(context).textTheme;
 
     const groupColors = [
@@ -65,7 +75,7 @@ class WordHubPage extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Word Builder')),
+      appBar: AppBar(title: Text(l.t('Word Builder', 'بناء الكلمات'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -74,15 +84,21 @@ class WordHubPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 KhattyHeroBanner(
-                  title: 'Build short words',
+                  title: l.t('Build short words', 'اكتب كلمات قصيرة'),
                   subtitle: wordsDone == 0
-                      ? 'Watch how each letter connects, then write the word.'
-                      : 'You have practised $wordsDone of ${practiceWords.length} words.',
+                      ? l.t(
+                          'Watch how each letter connects, then write the word.',
+                          'شاهد كل حرف ثم اكتب الكلمة بنفسك.',
+                        )
+                      : l.t(
+                          'You have practised $wordsDone of ${wordsMap.length} words.',
+                          'تدرّبت على $wordsDone من ${wordsMap.length} كلمة.',
+                        ),
                   pose: QalloumPose.wave,
                   mascotHeight: 80,
                   background: KhattyColors.pastelLavender,
                   footer: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: FilledButton.icon(
                       key: const Key('word-hub-continue'),
                       onPressed: () =>
@@ -90,22 +106,28 @@ class WordHubPage extends ConsumerWidget {
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(
                         wordsDone == 0
-                            ? 'Start with "$nextWord"'
-                            : 'Continue: "$nextWord"',
+                            ? l.t(
+                                'Start with "$nextWord"',
+                                'ابدأ بكلمة "$nextWord"',
+                              )
+                            : l.t(
+                                'Continue: "$nextWord"',
+                                'متابعة: "$nextWord"',
+                              ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                for (var gIndex = 0; gIndex < wordGroups.length; gIndex++) ...[
+                for (var gIndex = 0; gIndex < groups.length; gIndex++) ...[
                   if (gIndex > 0) const SizedBox(height: 14),
                   _WordGroupCard(
-                    group: wordGroups[gIndex],
+                    group: groups[gIndex],
                     background: groupColors[gIndex % groupColors.length],
                     best: wordBest,
                     text: text,
                     onDoAll: () {
-                      final words = wordGroups[gIndex].words;
+                      final words = groups[gIndex].words;
                       openWord(
                         context,
                         ref,
@@ -167,7 +189,10 @@ class _WordGroupCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '$doneInGroup of ${group.words.length} done',
+                      context.l10n.t(
+                        '$doneInGroup of ${group.words.length} done',
+                        'أنجزت $doneInGroup من ${group.words.length}',
+                      ),
                       style: text.bodySmall?.copyWith(
                         color: KhattyColors.textMuted,
                       ),
@@ -178,7 +203,7 @@ class _WordGroupCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onDoAll,
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Do all'),
+                label: Text(context.l10n.t('Do all', 'الكل')),
               ),
             ],
           ),

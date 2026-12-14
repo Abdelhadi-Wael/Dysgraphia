@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/models/stroke.dart';
 import '../../core/state/app_data.dart';
@@ -29,20 +30,32 @@ class RiverBridgePage extends ConsumerStatefulWidget {
 }
 
 class _BridgeSpec {
-  const _BridgeSpec(this.name, this.yAt);
+  const _BridgeSpec(this.nameEn, this.nameAr, this.yAt);
 
-  final String name;
+  final String nameEn;
+  final String nameAr;
 
   /// Normalized y (0..1) for a normalized x in 0.1..0.9.
   final double Function(double t) yAt;
+
+  String name(L10n l) => l.t(nameEn, nameAr);
 }
 
 class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
   static final _bridges = <_BridgeSpec>[
-    _BridgeSpec('Sunny Arch', (t) => 0.62 - 0.24 * math.sin(t * math.pi)),
-    _BridgeSpec('Gentle Wave', (t) => 0.52 - 0.18 * math.sin(t * math.pi * 2)),
+    _BridgeSpec(
+      'Sunny Arch',
+      'القوس المشرق',
+      (t) => 0.62 - 0.24 * math.sin(t * math.pi),
+    ),
+    _BridgeSpec(
+      'Gentle Wave',
+      'الموجة الهادئة',
+      (t) => 0.52 - 0.18 * math.sin(t * math.pi * 2),
+    ),
     _BridgeSpec(
       'Twin Hills',
+      'التلّتان',
       (t) => 0.64 - 0.26 * math.sin(t * math.pi * 2).abs(),
     ),
   ];
@@ -54,7 +67,7 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
   var _drifting = false;
   var _retries = 0;
   var _finished = false;
-  String _prompt = 'Follow the glowing dot across the bridge!';
+  String? _prompt;
   final _currentPoints = <Offset>[]; // normalized 0..1
   final _allRoundScores = <double>[];
   final _offPathSamples = <double>[];
@@ -63,12 +76,19 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
 
   _BridgeSpec get _bridge => _bridges[_round];
 
+  String _initialPrompt(L10n l) => l.t(
+    'Follow the glowing dot across the bridge!',
+    'اتبع النقطة المضيئة عبر الجسر!',
+  );
+
   @override
   void initState() {
     super.initState();
     _scheduleHesitation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppAudioScope.of(context).say(_prompt);
+      if (mounted) {
+        AppAudioScope.of(context).say(_prompt ?? _initialPrompt(context.l10n));
+      }
     });
   }
 
@@ -82,10 +102,15 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
     _hesitationTimer?.cancel();
     _hesitationTimer = Timer(const Duration(seconds: 4), () {
       if (!mounted || _finished || _tracing) return;
+      final l = context.l10n;
       setState(
-        () => _prompt = 'Keep going, champion! Start on the glowing dot.',
+        () => _prompt = l.t(
+          'Keep going, champion! Start on the glowing dot.',
+          'واصل يا بطل! ابدأ من النقطة المضيئة.',
+        ),
       );
-      AppAudioScope.of(context).say('Keep going, champion!');
+      AppAudioScope.of(context)
+          .say(l.t('Keep going, champion!', 'واصل يا بطل!'));
     });
   }
 
@@ -97,10 +122,16 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
   void _handleStart(Offset localPos, Size size) {
     if (_countingDown || _finished || size.isEmpty) return;
     _hesitationTimer?.cancel();
+    final l = context.l10n;
     final norm = Offset(localPos.dx / size.width, localPos.dy / size.height);
     final startDot = _pointOnBridge(0);
     if ((norm - startDot).distance > 0.16) {
-      setState(() => _prompt = 'Start at the glowing dot on the left!');
+      setState(
+        () => _prompt = l.t(
+          'Start at the glowing dot on the left!',
+          'ابدأ من النقطة المضيئة على اليسار!',
+        ),
+      );
       return;
     }
     _startedAtMs = DateTime.now().millisecondsSinceEpoch;
@@ -112,12 +143,16 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
         ..clear()
         ..add(norm);
       _offPathSamples.clear();
-      _prompt = 'Steady hands — keep crossing!';
+      _prompt = l.t(
+        'Steady hands — keep crossing!',
+        'بيد ثابتة — واصل العبور!',
+      );
     });
   }
 
   void _handleUpdate(Offset localPos, Size size) {
     if (!_tracing || _finished || size.isEmpty) return;
+    final l = context.l10n;
     final norm = Offset(
       (localPos.dx / size.width).clamp(0.0, 1.0),
       (localPos.dy / size.height).clamp(0.0, 1.0),
@@ -137,7 +172,10 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
         _drifting = true;
         _progress = 0.0;
         _currentPoints.clear();
-        _prompt = "No worries! Let's try crossing again.";
+        _prompt = l.t(
+          "No worries! Let's try crossing again.",
+          'لا بأس! لنجرّب العبور مرة أخرى.',
+        );
       });
       _scheduleHesitation();
       return;
@@ -163,7 +201,10 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
         _tracing = false;
         _progress = 0.0;
         _currentPoints.clear();
-        _prompt = 'Try crossing all the way to the other side!';
+        _prompt = context.l10n.t(
+          'Try crossing all the way to the other side!',
+          'حاول العبور حتى الجهة الأخرى!',
+        );
       });
       _scheduleHesitation();
     }
@@ -171,6 +212,7 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
 
   Future<void> _completeRound() async {
     _tracing = false;
+    final l = context.l10n;
     final meanErr = _offPathSamples.isEmpty
         ? 0.0
         : _offPathSamples.reduce((a, b) => a + b) / _offPathSamples.length;
@@ -184,9 +226,13 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
         _progress = 0.0;
         _drifting = false;
         _currentPoints.clear();
-        _prompt = 'You crossed the bridge! Ready for ${_bridge.name}?';
+        _prompt = l.t(
+          'You crossed the bridge! Ready for ${_bridge.name(l)}?',
+          'عبرت الجسر بنجاح! هل أنت مستعد لجسر ${_bridge.name(l)}؟',
+        );
       });
-      AppAudioScope.of(context).say('You crossed the bridge!');
+      AppAudioScope.of(context)
+          .say(l.t('You crossed the bridge!', 'عبرت الجسر بنجاح!'));
       _scheduleHesitation();
       return;
     }
@@ -254,7 +300,7 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
       _allRoundScores.clear();
       _currentPoints.clear();
       _offPathSamples.clear();
-      _prompt = 'Follow the glowing dot across the bridge!';
+      _prompt = null;
     });
     _scheduleHesitation();
   }
@@ -263,6 +309,7 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
   Widget build(BuildContext context) {
     // Keep appDataProvider warm so saving at game completion always persists.
     ref.watch(appDataProvider);
+    final l = context.l10n;
     final stars = _allRoundScores.isEmpty
         ? 3
         : ((_allRoundScores.reduce((a, b) => a + b) / _allRoundScores.length) >=
@@ -272,13 +319,16 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('River Bridge'),
+        title: Text(l.t('River Bridge', 'جسر النهر')),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 14),
+            padding: const EdgeInsetsDirectional.only(end: 14),
             child: Center(
               child: KhattyPillBadge(
-                label: 'Bridge ${_round + 1} of ${_bridges.length}',
+                label: l.t(
+                  'Bridge ${_round + 1} of ${_bridges.length}',
+                  'جسر ${_round + 1} من ${_bridges.length}',
+                ),
                 background: KhattyColors.pastelSky,
                 foreground: KhattyColors.primaryDark,
               ),
@@ -291,9 +341,11 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
         children: [
           if (_finished)
             GameCelebrationCard(
-              title: 'You crossed every bridge!',
-              subtitle:
-                  'Steady, smooth strokes helped Qalloum cross all 3 rivers.',
+              title: l.t('You crossed every bridge!', 'عبرت جميع الجسور!'),
+              subtitle: l.t(
+                'Steady, smooth strokes helped Qalloum cross all 3 rivers.',
+                'خطوطك الثابتة والهادئة ساعدت قلّوم على عبور الأنهار الثلاثة.',
+              ),
               stars: stars,
               onPlayAgain: _restart,
               onDone: () => Navigator.of(context).pop(),
@@ -325,7 +377,7 @@ class _RiverBridgePageState extends ConsumerState<RiverBridgePage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              _prompt,
+                              _prompt ?? _initialPrompt(l),
                               key: const Key('river-bridge-prompt'),
                               style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(

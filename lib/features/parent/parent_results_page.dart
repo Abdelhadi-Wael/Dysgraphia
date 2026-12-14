@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -13,7 +14,6 @@ import '../../core/widgets/khatty_components.dart';
 import '../export/drawing_exporter.dart';
 import '../profiles/profile_avatar.dart';
 import '../progress/progress_page.dart';
-import '../words/word_templates.dart';
 import 'handwriting_summary.dart';
 import 'report_pdf.dart';
 
@@ -34,26 +34,29 @@ class ParentResultsPage extends ConsumerWidget {
     Profile profile,
     HandwritingSummary summary,
   ) async {
+    final l = context.l10n;
     final report = summary.toTextReport(profile);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Progress report'),
+        title: Text(l.t('Progress report', 'تقرير التقدّم')),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
             child: SelectableText(
               report,
               key: const Key('parent-report-text'),
-              style: Theme.of(dialogContext).textTheme.bodyMedium
-                  ?.copyWith(fontFamily: 'monospace', fontSize: 12.5),
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                fontFamily: l.isAr ? KhattyTheme.fontFamily : 'monospace',
+                fontSize: 12.5,
+              ),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
+            child: Text(l.close),
           ),
           OutlinedButton.icon(
             key: const Key('copy-report-button'),
@@ -61,11 +64,15 @@ class ParentResultsPage extends ConsumerWidget {
               await Clipboard.setData(ClipboardData(text: report));
               if (!dialogContext.mounted) return;
               ScaffoldMessenger.of(dialogContext).showSnackBar(
-                const SnackBar(content: Text('Report copied to clipboard')),
+                SnackBar(
+                  content: Text(
+                    l.t('Report copied to clipboard', 'تم نسخ التقرير'),
+                  ),
+                ),
               );
             },
             icon: const Icon(Icons.copy_rounded, size: 18),
-            label: const Text('Copy'),
+            label: Text(l.t('Copy', 'نسخ')),
           ),
           FilledButton.icon(
             key: const Key('save-report-button'),
@@ -80,17 +87,28 @@ class ParentResultsPage extends ConsumerWidget {
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Report saved to ${file.path}')),
+                  SnackBar(
+                    content: Text(
+                      l.t(
+                        'Report saved to ${file.path}',
+                        'تم حفظ التقرير في ${file.path}',
+                      ),
+                    ),
+                  ),
                 );
               } catch (e) {
                 if (!dialogContext.mounted) return;
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text('Could not save report: $e')),
+                  SnackBar(
+                    content: Text(
+                      l.t('Could not save report: $e', 'تعذّر حفظ التقرير: $e'),
+                    ),
+                  ),
                 );
               }
             },
             icon: const Icon(Icons.description_outlined, size: 18),
-            label: const Text('Save TXT'),
+            label: Text(l.t('Save TXT', 'حفظ نص')),
           ),
           FilledButton.icon(
             key: const Key('save-pdf-button'),
@@ -106,17 +124,28 @@ class ParentResultsPage extends ConsumerWidget {
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('PDF saved to ${file.path}')),
+                  SnackBar(
+                    content: Text(
+                      l.t(
+                        'PDF saved to ${file.path}',
+                        'تم حفظ ملف PDF في ${file.path}',
+                      ),
+                    ),
+                  ),
                 );
               } catch (e) {
                 if (!dialogContext.mounted) return;
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text('Could not save PDF: $e')),
+                  SnackBar(
+                    content: Text(
+                      l.t('Could not save PDF: $e', 'تعذّر حفظ ملف PDF: $e'),
+                    ),
+                  ),
                 );
               }
             },
             icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-            label: const Text('Save PDF'),
+            label: Text(l.t('Save PDF', 'حفظ PDF')),
           ),
           OutlinedButton.icon(
             key: const Key('share-pdf-button'),
@@ -132,19 +161,32 @@ class ParentResultsPage extends ConsumerWidget {
                 await SharePlus.instance.share(
                   ShareParams(
                     files: [XFile(file.path)],
-                    subject: "${profile.name}'s Khatty Progress Report",
-                    text: 'Handwriting progress summary from Khatty.',
+                    subject: l.t(
+                      "${profile.name}'s Khatty Progress Report",
+                      'تقرير تقدّم ${profile.name} في خطي',
+                    ),
+                    text: l.t(
+                      'Handwriting progress summary from Khatty.',
+                      'ملخص تقدّم الخط من تطبيق خطي.',
+                    ),
                   ),
                 );
               } catch (e) {
                 if (!dialogContext.mounted) return;
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(content: Text('Could not open share sheet: $e')),
+                  SnackBar(
+                    content: Text(
+                      l.t(
+                        'Could not open share sheet: $e',
+                        'تعذّر فتح نافذة المشاركة: $e',
+                      ),
+                    ),
+                  ),
                 );
               }
             },
             icon: const Icon(Icons.share_outlined, size: 18),
-            label: const Text('Share'),
+            label: Text(l.t('Share', 'مشاركة')),
           ),
         ],
       ),
@@ -157,13 +199,17 @@ class ParentResultsPage extends ConsumerWidget {
     final p = data?.current;
     if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
-    final summary = HandwritingSummary.fromHistory(h);
+    final l = context.l10n;
+    final summary = HandwritingSummary.fromHistory(h, language: p.language);
     final onTrack = summary.onTrack;
     final text = Theme.of(context).textTheme;
 
     final lastDate = h.attempts.isNotEmpty
-        ? 'Last practice: ${formatWhen(h.attempts.last.at)}'
-        : 'No sessions yet';
+        ? l.t(
+            'Last practice: ${l.formatWhen(h.attempts.last.at)}',
+            'آخر تمرين: ${l.formatWhen(h.attempts.last.at)}',
+          )
+        : l.t('No sessions yet', 'لا توجد جلسات بعد');
 
     return Scaffold(
       body: SafeArea(
@@ -174,7 +220,7 @@ class ParentResultsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
                 KhattyParentHeader(
-                  title: "${p.name}'s Results",
+                  title: l.t("${p.name}'s Results", 'نتائج ${p.name}'),
                   onSwitchToChild: onSwitchToChild,
                 ),
                 const SizedBox(height: 16),
@@ -211,7 +257,9 @@ class ParentResultsPage extends ConsumerWidget {
                             ),
                           ),
                           KhattyPillBadge(
-                            label: onTrack ? 'On track' : 'Building',
+                            label: onTrack
+                                ? l.t('On track', 'على المسار الصحيح')
+                                : l.t('Building', 'قيد التطوّر'),
                             icon: onTrack
                                 ? Icons.check_circle_outline_rounded
                                 : Icons.warning_amber_rounded,
@@ -227,17 +275,29 @@ class ParentResultsPage extends ConsumerWidget {
                       const SizedBox(height: 14),
                       Text(
                         summary.lettersPractised == 0
-                            ? 'Complete a few letter exercises or games to see personalized progress insights here.'
+                            ? l.t(
+                                'Complete a few letter exercises or games to see personalized progress insights here.',
+                                'أكمل بعض تمارين الحروف أو الألعاب لتظهر هنا مؤشرات التقدّم.',
+                              )
                             : onTrack
-                            ? '${p.name} is making steady progress across ${summary.lettersPractised} letters with an average of ${summary.avgStars.toStringAsFixed(1)} stars.'
-                            : 'We noticed a few letters that could use extra practice. Short daily sessions with Qalloum will help build confidence.',
+                            ? l.t(
+                                '${p.name} is making steady progress across ${summary.lettersPractised} letters with an average of ${summary.avgStars.toStringAsFixed(1)} stars.',
+                                'يحرز ${p.name} تقدّماً ثابتاً عبر ${summary.lettersPractised} حرفاً بمتوسط ${summary.avgStars.toStringAsFixed(1)} نجوم.',
+                              )
+                            : l.t(
+                                'We noticed a few letters that could use extra practice. Short daily sessions with Qalloum will help build confidence.',
+                                'لاحظنا بعض الحروف التي تحتاج لمزيد من التمرين. جلسات يومية قصيرة مع قلّوم ستبني الثقة.',
+                              ),
                         style: text.bodyLarge?.copyWith(
                           color: KhattyColors.childInk,
                         ),
                       ),
                       const SizedBox(height: 12),
                       KhattyPillBadge(
-                        label: 'Practice indicator, not a medical diagnosis',
+                        label: l.t(
+                          'Practice indicator, not a medical diagnosis',
+                          'مؤشر تعليمي للتمرين وليس تشخيصاً طبياً',
+                        ),
                         icon: Icons.info_outline_rounded,
                         background: KhattyColors.riskModerateSoft,
                         foreground: KhattyColors.riskModerate,
@@ -258,28 +318,40 @@ class ParentResultsPage extends ConsumerWidget {
                     children: [
                       _MetricRow(
                         icon: Icons.auto_graph_rounded,
-                        title: 'Letter accuracy',
+                        title: l.t('Letter accuracy', 'دقّة الحروف'),
                         subtitle: summary.lettersPractised == 0
-                            ? 'No letters copied yet'
-                            : '${summary.lettersPractised} of 26 letters · ${summary.avgStars.toStringAsFixed(1)} avg stars',
+                            ? l.t('No letters copied yet', 'لم تُنسخ حروف بعد')
+                            : l.t(
+                                '${summary.lettersPractised} of ${summary.totalLetters} letters · ${summary.avgStars.toStringAsFixed(1)} avg stars',
+                                '${summary.lettersPractised} من ${summary.totalLetters} حرفاً · متوسط ${summary.avgStars.toStringAsFixed(1)} نجوم',
+                              ),
                         good: summary.avgStars >= 2.2,
                       ),
                       const SizedBox(height: 14),
                       _MetricRow(
                         icon: Icons.timeline_rounded,
-                        title: 'Practice consistency',
+                        title: l.t(
+                          'Practice consistency',
+                          'الانتظام في التمرين',
+                        ),
                         subtitle: summary.streak > 0
-                            ? '${summary.streak}-day active streak'
-                            : 'Try 5 minutes a day',
+                            ? l.t(
+                                '${summary.streak}-day active streak',
+                                'سلسلة نشطة لـ ${summary.streak} أيام',
+                              )
+                            : l.t('Try 5 minutes a day', 'جرّب ٥ دقائق يومياً'),
                         good: summary.streak >= 3,
                       ),
                       const SizedBox(height: 14),
                       _MetricRow(
                         icon: Icons.spellcheck_rounded,
-                        title: 'Words practised',
+                        title: l.t('Words practised', 'الكلمات المتدرّب عليها'),
                         subtitle: summary.wordsPractised == 0
-                            ? 'No words written yet'
-                            : '${summary.wordsPractised} of ${practiceWords.length} words',
+                            ? l.t('No words written yet', 'لم تُكتب كلمات بعد')
+                            : l.t(
+                                '${summary.wordsPractised} of ${summary.totalWords} words',
+                                '${summary.wordsPractised} من ${summary.totalWords} كلمة',
+                              ),
                         good: summary.wordsPractised >= 3,
                       ),
                     ],
@@ -298,7 +370,7 @@ class ParentResultsPage extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Overall picture',
+                              l.t('Overall picture', 'الصورة العامة'),
                               style: text.titleLarge?.copyWith(
                                 color: KhattyColors.childInk,
                               ),
@@ -310,7 +382,9 @@ class ParentResultsPage extends ConsumerWidget {
                                 builder: (_) => const ProgressPage(),
                               ),
                             ),
-                            child: const Text('Full breakdown'),
+                            child: Text(
+                              l.t('Full breakdown', 'التفاصيل الكاملة'),
+                            ),
                           ),
                         ],
                       ),
@@ -324,7 +398,9 @@ class ParentResultsPage extends ConsumerWidget {
                               key: const Key('parent-radar-chart'),
                               size: Size.infinite,
                               painter: _RadarChartPainter(
-                                labels: HandwritingSummary.radarLabels,
+                                labels: HandwritingSummary.radarLabelsFor(
+                                  l.language,
+                                ),
                                 values: summary.radarValues,
                                 hasData: summary.hasData,
                               ),
@@ -346,7 +422,10 @@ class ParentResultsPage extends ConsumerWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  'No practice data yet',
+                                  l.t(
+                                    'No practice data yet',
+                                    'لا توجد بيانات تمرين بعد',
+                                  ),
                                   style: text.labelLarge?.copyWith(
                                     color: KhattyColors.textMuted,
                                   ),
@@ -368,7 +447,7 @@ class ParentResultsPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Progress over time',
+                        l.t('Progress over time', 'التقدّم عبر الأيام'),
                         style: text.titleLarge?.copyWith(
                           color: KhattyColors.childInk,
                         ),
@@ -376,8 +455,14 @@ class ParentResultsPage extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         summary.trend.length >= 2
-                            ? 'Average handwriting indicator across recent practice days'
-                            : 'Practise on 2 or more days to see a multi-session trend',
+                            ? l.t(
+                                'Average handwriting indicator across recent practice days',
+                                'متوسط مؤشر الخط خلال أيام التمرين الأخيرة',
+                              )
+                            : l.t(
+                                'Practise on 2 or more days to see a multi-session trend',
+                                'تدرّب في يومين أو أكثر لمشاهدة منحنى التقدّم',
+                              ),
                         style: text.bodySmall?.copyWith(
                           color: KhattyColors.textMuted,
                         ),
@@ -404,8 +489,14 @@ class ParentResultsPage extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   summary.trend.isEmpty
-                                      ? 'No sessions recorded yet'
-                                      : '1 session day recorded — check back after your next day!',
+                                      ? l.t(
+                                          'No sessions recorded yet',
+                                          'لم تُسجّل جلسات بعد',
+                                        )
+                                      : l.t(
+                                          '1 session day recorded — check back after your next day!',
+                                          'تم تسجيل يوم واحد — عد بعد تمرين اليوم التالي!',
+                                        ),
                                   textAlign: TextAlign.center,
                                   style: text.bodyMedium?.copyWith(
                                     color: KhattyColors.textMuted,
@@ -432,14 +523,20 @@ class ParentResultsPage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Share progress report',
+                              l.t(
+                                'Share progress report',
+                                'مشاركة تقرير التقدّم',
+                              ),
                               style: text.titleSmall?.copyWith(
                                 color: KhattyColors.childInk,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
-                              'Export PDF, save text, or share with teachers and therapists.',
+                              l.t(
+                                'Export PDF, save text, or share with teachers and therapists.',
+                                'صدّر PDF أو احفظ نصاً أو شاركه مع المعلمين والأخصائيين.',
+                              ),
                               style: text.bodySmall?.copyWith(
                                 color: KhattyColors.textMuted,
                               ),
@@ -451,7 +548,7 @@ class ParentResultsPage extends ConsumerWidget {
                       FilledButton(
                         key: const Key('export-parent-report'),
                         onPressed: () => _showReportDialog(context, p, summary),
-                        child: const Text('Export'),
+                        child: Text(l.t('Export', 'تصدير')),
                       ),
                     ],
                   ),

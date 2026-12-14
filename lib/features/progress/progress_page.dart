@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -8,6 +9,7 @@ import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
 import '../letters/letter_stars_grid.dart';
 import '../letters/letters_page.dart';
+import '../templates/warmup_shapes.dart';
 import '../words/word_templates.dart';
 import 'practice_plan.dart';
 
@@ -22,12 +24,18 @@ class ProgressPage extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final h = data.history;
+    final lang = ref.watch(effectiveLanguageProvider);
+    final l = context.l10n;
     final text = Theme.of(context).textTheme;
-    final best = bestStars(h);
+    final best = bestStars(h, language: lang);
+    final stars = totalStars(h, language: lang);
+    final maxStars = maxStarsFor(lang);
+    final totalLetters = letterCountFor(lang);
+    final wordsMap = practiceWordsFor(lang);
     final recent = h.attempts.reversed.take(12).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My progress')),
+      appBar: AppBar(title: Text(l.t('My progress', 'تقدّمي'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
@@ -35,15 +43,19 @@ class ProgressPage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               KhattyHeroBanner(
-                title: totalStars(h) > 0
-                    ? 'Great progress!'
-                    : 'Your stars will shine here',
-                subtitle: totalStars(h) > 0
-                    ? 'You have collected ${totalStars(h)} stars so far. Keep going!'
-                    : 'Practise letters and words to earn your first stars.',
-                pose: totalStars(h) > 0
-                    ? QalloumPose.celebrate
-                    : QalloumPose.wave,
+                title: stars > 0
+                    ? l.t('Great progress!', 'تقدّم رائع!')
+                    : l.t('Your stars will shine here', 'نجومك ستتألّق هنا'),
+                subtitle: stars > 0
+                    ? l.t(
+                        'You have collected $stars stars so far. Keep going!',
+                        'جمعت $stars نجوم حتى الآن. واصل التقدّم!',
+                      )
+                    : l.t(
+                        'Practise letters and words to earn your first stars.',
+                        'تدرّب على الحروف والكلمات لتحصل على أول النجوم.',
+                      ),
+                pose: stars > 0 ? QalloumPose.celebrate : QalloumPose.wave,
                 mascotHeight: 72,
                 background: KhattyColors.starSoft,
               ),
@@ -54,37 +66,42 @@ class ProgressPage extends ConsumerWidget {
                 children: [
                   StatCard(
                     icon: Icons.star_rounded,
-                    label: 'Stars',
-                    value: '${totalStars(h)} of 78',
+                    label: l.t('Stars', 'النجوم'),
+                    value: l.t('$stars of $maxStars', '$stars من $maxStars'),
                     tint: KhattyColors.starSoft,
                     iconColor: KhattyColors.amber,
                   ),
                   StatCard(
                     icon: Icons.abc,
-                    label: 'Letters copied',
-                    value: '${best.length} of 26',
+                    label: l.t('Letters copied', 'الحروف المنسوخة'),
+                    value: l.t(
+                      '${best.length} of $totalLetters',
+                      '${best.length} من $totalLetters',
+                    ),
                     tint: KhattyColors.primarySoft,
                     iconColor: KhattyColors.primary,
                   ),
                   StatCard(
                     icon: Icons.local_fire_department_outlined,
-                    label: 'Days in a row',
+                    label: l.t('Days in a row', 'أيام متواصلة'),
                     value: '${streakDays(h)}',
                     tint: KhattyColors.amberSoft,
                     iconColor: KhattyColors.amber,
                   ),
                   StatCard(
                     icon: Icons.spellcheck_rounded,
-                    label: 'Words done',
-                    value:
-                        '${bestStarsFor(h, practiceWords.keys).length} of ${practiceWords.length}',
+                    label: l.t('Words done', 'الكلمات المنجزة'),
+                    value: l.t(
+                      '${bestStarsFor(h, wordsMap.keys).length} of ${wordsMap.length}',
+                      '${bestStarsFor(h, wordsMap.keys).length} من ${wordsMap.length}',
+                    ),
                     tint: KhattyColors.successSoft,
                     iconColor: KhattyColors.success,
                   ),
                   StatCard(
                     key: const Key('finger-best'),
                     icon: Icons.back_hand_outlined,
-                    label: 'Pinch It best',
+                    label: l.t('Pinch It best', 'أفضل نتيجة اقرصها'),
                     value: h.games.isEmpty
                         ? '–'
                         : '${h.games.map((g) => g.score).reduce((a, b) => a > b ? a : b)}',
@@ -94,20 +111,29 @@ class ProgressPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              Text('Letters', style: text.titleLarge),
+              Text(l.t('Letters', 'الحروف'), style: text.titleLarge),
               const SizedBox(height: 8),
               LetterStarsGrid(
+                templates: lettersFor(lang).values.toList(),
                 best: best,
                 shrinkWrap: true,
-                onTap: (l) => openLetter(context, ref, l),
+                onTap: (letter) => openLetter(context, ref, letter),
               ),
               const SizedBox(height: 24),
-              Text('Recent practice', style: text.titleLarge),
+              Text(
+                l.t('Recent practice', 'آخر التمارين'),
+                style: text.titleLarge,
+              ),
               const SizedBox(height: 8),
               if (recent.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text('Your practice will show up here.'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    l.t(
+                      'Your practice will show up here.',
+                      'ستظهر تمارينك الأخيرة هنا.',
+                    ),
+                  ),
                 )
               else
                 Card(
@@ -128,12 +154,18 @@ class ProgressPage extends ConsumerWidget {
                             ),
                           ),
                           title: Text(switch (a.kind) {
-                            PracticeKind.copy => 'Copied',
-                            PracticeKind.trace => 'Traced',
-                            PracticeKind.word => 'Wrote a word',
-                            PracticeKind.game => 'Played a game',
+                            PracticeKind.copy => l.t('Copied', 'نسخ'),
+                            PracticeKind.trace => l.t('Traced', 'تتبّع'),
+                            PracticeKind.word => l.t(
+                              'Wrote a word',
+                              'كتب كلمة',
+                            ),
+                            PracticeKind.game => l.t(
+                              'Played a game',
+                              'لعب لعبة',
+                            ),
                           }),
-                          subtitle: Text(formatWhen(a.at)),
+                          subtitle: Text(l.formatWhen(a.at)),
                           trailing: KhattyStarRow(
                             stars: a.stars,
                             size: 20,

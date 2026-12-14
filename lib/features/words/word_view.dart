@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/guide_geometry.dart';
 import '../../core/models/profile.dart';
 import '../../core/models/stroke.dart';
@@ -51,15 +52,23 @@ class _WordViewState extends State<WordView> {
 
   String get _word => widget.word.word;
 
-  String get _message => _score == null
-      ? 'Look at the word "$_word", then write it in the box'
-      : (_score!.stars == 3 ? 'Well done!' : 'Good try! One thing to work on:');
+  String _message(L10n l) => _score == null
+      ? l.t(
+          'Look at the word "$_word", then write it in the box',
+          'انظر إلى كلمة "$_word" ثم اكتبها في المربع',
+        )
+      : (_score!.stars == 3
+            ? l.t('Well done!', 'أحسنت!')
+            : l.t(
+                'Good try! One thing to work on:',
+                'محاولة رائعة! نقطة واحدة نتحسّن فيها:',
+              ));
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppAudioScope.of(context).say(_message);
+      if (mounted) AppAudioScope.of(context).say(_message(context.l10n));
     });
   }
 
@@ -77,7 +86,9 @@ class _WordViewState extends State<WordView> {
     widget.onChecked?.call(drawing, score);
     final audio = AppAudioScope.of(context);
     audio.play(score.stars == 3 ? Sfx.success : Sfx.star);
-    audio.say(score.tip.text);
+    audio.say(
+      ScoreCard.wordTipText(score.tip, language: context.l10n.language),
+    );
   }
 
   void _again() {
@@ -86,7 +97,7 @@ class _WordViewState extends State<WordView> {
       _box = WritingController();
       _score = null;
     });
-    AppAudioScope.of(context).say(_message);
+    AppAudioScope.of(context).say(_message(context.l10n));
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
@@ -131,7 +142,7 @@ class _WordViewState extends State<WordView> {
 
   Widget _header(bool wide) {
     final message = Text(
-      _message,
+      _message(context.l10n),
       key: const Key('word-message'),
       style: Theme.of(context).textTheme.titleMedium,
       maxLines: 2,
@@ -143,7 +154,10 @@ class _WordViewState extends State<WordView> {
         children: [
           SizedBox(
             height: 48,
-            child: Align(alignment: Alignment.centerLeft, child: message),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: message,
+            ),
           ),
           _scoreSlot(),
         ],
@@ -181,7 +195,10 @@ class _WordViewState extends State<WordView> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Check your writing to earn stars',
+                      context.l10n.t(
+                        'Check your writing to earn stars',
+                        'تحقّق من كتابتك لتحصل على النجوم',
+                      ),
                       style: TextStyle(color: scheme.outline),
                     ),
                   ),
@@ -214,10 +231,11 @@ class _WordViewState extends State<WordView> {
         final w = (side ? sideW : stackW).clamp(0.0, double.infinity);
         final h = w / a;
 
+        final l = context.l10n;
         final model = _panel(
           w,
           h,
-          'Look',
+          l.t('Look', 'النموذج'),
           Card(
             color: KhattyColors.childPaper,
             clipBehavior: Clip.antiAlias,
@@ -239,7 +257,7 @@ class _WordViewState extends State<WordView> {
         final writing = _panel(
           w,
           h,
-          done ? 'Your word' : 'Write here',
+          done ? l.t('Your word', 'كلمتك') : l.t('Write here', 'اكتب هنا'),
           Card(
             color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
@@ -269,7 +287,13 @@ class _WordViewState extends State<WordView> {
               ];
         return Center(
           child: side
-              ? Row(mainAxisSize: MainAxisSize.min, children: children)
+              ? Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                )
               : Column(mainAxisSize: MainAxisSize.min, children: children),
         );
       },
@@ -347,6 +371,7 @@ class _WordViewState extends State<WordView> {
   }
 
   Widget _buttons({required bool vertical}) {
+    final l = context.l10n;
     if (_score != null && vertical) {
       // Landscape: stacked, as wide as the button column.
       return Column(
@@ -357,19 +382,19 @@ class _WordViewState extends State<WordView> {
             FilledButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Write again'),
+              label: Text(l.t('Write again', 'اكتب مرة أخرى')),
             )
           else ...[
             OutlinedButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Write again'),
+              label: Text(l.t('Write again', 'اكتب مرة أخرى')),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: widget.onNext,
               icon: const Icon(Icons.arrow_forward),
-              label: Text(widget.nextLabel ?? 'Next'),
+              label: Text(widget.nextLabel ?? l.next),
             ),
           ],
         ],
@@ -387,18 +412,18 @@ class _WordViewState extends State<WordView> {
             FilledButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Write again'),
+              label: Text(l.t('Write again', 'اكتب مرة أخرى')),
             )
           else ...[
             OutlinedButton.icon(
               onPressed: _again,
               icon: const Icon(Icons.replay),
-              label: const Text('Write again'),
+              label: Text(l.t('Write again', 'اكتب مرة أخرى')),
             ),
             FilledButton.icon(
               onPressed: widget.onNext,
               icon: const Icon(Icons.arrow_forward),
-              label: Text(widget.nextLabel ?? 'Next'),
+              label: Text(widget.nextLabel ?? l.next),
             ),
           ],
         ],
@@ -409,19 +434,19 @@ class _WordViewState extends State<WordView> {
       listenable: c,
       builder: (context, _) {
         final undo = IconButton(
-          tooltip: 'Undo (Ctrl+Z)',
+          tooltip: l.t('Undo (Ctrl+Z)', 'تراجع'),
           icon: const Icon(Icons.undo),
           onPressed: c.canUndo ? c.undo : null,
         );
         final clear = IconButton(
-          tooltip: 'Clear',
+          tooltip: l.clear,
           icon: const Icon(Icons.delete_outline),
           onPressed: c.isEmpty ? null : c.clear,
         );
         final check = FilledButton.icon(
           onPressed: c.drawing.isEmpty ? null : _check,
           icon: const Icon(Icons.check),
-          label: const Text('Check'),
+          label: Text(l.check),
         );
         return vertical
             ? Column(

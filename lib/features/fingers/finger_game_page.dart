@@ -5,6 +5,7 @@ import 'package:flutter_litert/flutter_litert.dart' show CoverFitTransform;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/app_audio.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/fit_or_scroll.dart';
@@ -100,9 +101,45 @@ class _FingerGamePageState extends State<FingerGamePage>
     _sayTarget();
   }
 
+  String _fingerName(Finger f, L10n l) => switch (f) {
+    Finger.pointer => l.t('pointer finger', 'السبابة'),
+    Finger.middle => l.t('middle finger', 'الوسطى'),
+    Finger.ring => l.t('ring finger', 'البنصر'),
+    Finger.pinky => l.t('little finger', 'الخنصر'),
+  };
+
+  String _patternLabel(PinchPattern p, L10n l) => switch (p) {
+    PinchPattern.inOrder => l.t(p.label, 'بالترتيب'),
+    PinchPattern.thereAndBack => l.t(p.label, 'ذهاباً وإياباً'),
+    PinchPattern.mixed => l.t(p.label, 'عشوائي'),
+  };
+
+  String _patternDesc(PinchPattern p, L10n l) => switch (p) {
+    PinchPattern.inOrder => l.t(
+      p.description,
+      'السبابة ← الخنصر، مراراً وتكراراً',
+    ),
+    PinchPattern.thereAndBack => l.t(
+      p.description,
+      'السبابة ← الخنصر ← السبابة',
+    ),
+    PinchPattern.mixed => l.t(
+      p.description,
+      'أي إصبع، ولا يتكرر مرتين متتاليتين',
+    ),
+  };
+
+  String _speedLabel(GameSpeed s, L10n l) => switch (s) {
+    GameSpeed.slow => l.t(s.label, 'بطيء'),
+    GameSpeed.medium => l.t(s.label, 'متوسط'),
+    GameSpeed.fast => l.t(s.label, 'سريع'),
+  };
+
   void _sayTarget() {
     final g = _game;
-    if (g != null && mounted) AppAudioScope.of(context).say(g.target.spoken);
+    if (g != null && mounted) {
+      AppAudioScope.of(context).say(_fingerName(g.target, context.l10n));
+    }
   }
 
   void _onFrame(HandFrame frame) {
@@ -149,12 +186,16 @@ class _FingerGamePageState extends State<FingerGamePage>
     _end();
     setState(() => _phase = _Phase.done);
     final audio = AppAudioScope.of(context);
+    final l = context.l10n;
     audio.play(Sfx.success);
     final best = _bestBefore;
     audio.say(
       best != null && g.hits > best
-          ? 'New best! You caught ${g.hits}.'
-          : 'Well done! You caught ${g.hits}.',
+          ? l.t(
+              'New best! You caught ${g.hits}.',
+              'رقم قياسي جديد! أصبت ${g.hits}.',
+            )
+          : l.t('Well done! You caught ${g.hits}.', 'أحسنت! أصبت ${g.hits}.'),
     );
   }
 
@@ -168,8 +209,9 @@ class _FingerGamePageState extends State<FingerGamePage>
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pinch It')),
+      appBar: AppBar(title: Text(l.t('Pinch It', 'اقرصها'))),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(pagePadding(context)),
@@ -189,6 +231,7 @@ class _FingerGamePageState extends State<FingerGamePage>
 
   Widget _setup() {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     Widget label(String s) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(
@@ -217,7 +260,10 @@ class _FingerGamePageState extends State<FingerGamePage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Touch your thumb to the finger with the same colour.',
+                          l.t(
+                            'Touch your thumb to the finger with the same colour.',
+                            'المس إبهامك بالإصبع الذي يحمل نفس اللّون.',
+                          ),
                           style: text.titleMedium?.copyWith(
                             color: KhattyColors.childInk,
                             fontWeight: FontWeight.w700,
@@ -225,8 +271,11 @@ class _FingerGamePageState extends State<FingerGamePage>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Hold your hand up in front of the screen, palm towards it. '
-                          'The camera watches your hand; nothing is recorded.',
+                          l.t(
+                            'Hold your hand up in front of the screen, palm towards it. '
+                                'The camera watches your hand; nothing is recorded.',
+                            'ارفع يدك أمام الشاشة وكفّك نحوها. تتابع الكاميرا يدك فقط ولا يتم تسجيل أي شيء.',
+                          ),
                           style: text.bodySmall?.copyWith(
                             color: KhattyColors.textMuted,
                           ),
@@ -245,13 +294,16 @@ class _FingerGamePageState extends State<FingerGamePage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  label('Pattern'),
+                  label(l.t('Pattern', 'النمط')),
                   SegmentedButton<PinchPattern>(
                     key: const Key('pattern'),
                     showSelectedIcon: false,
                     segments: [
                       for (final p in PinchPattern.values)
-                        ButtonSegment(value: p, label: Text(p.label)),
+                        ButtonSegment(
+                          value: p,
+                          label: Text(_patternLabel(p, l)),
+                        ),
                     ],
                     selected: {_settings.pattern},
                     onSelectionChanged: (s) => setState(
@@ -261,32 +313,34 @@ class _FingerGamePageState extends State<FingerGamePage>
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      _settings.pattern.description,
+                      _patternDesc(_settings.pattern, l),
                       style: text.bodySmall?.copyWith(
                         color: KhattyColors.textMuted,
                       ),
                     ),
                   ),
-                  label('Speed'),
+                  label(l.t('Speed', 'السرعة')),
                   SegmentedButton<GameSpeed>(
                     showSelectedIcon: false,
                     segments: [
                       for (final s in GameSpeed.values)
-                        ButtonSegment(value: s, label: Text(s.label)),
+                        ButtonSegment(value: s, label: Text(_speedLabel(s, l))),
                     ],
                     selected: {_settings.speed},
                     onSelectionChanged: (s) => setState(
                       () => _settings = _settings.copyWith(speed: s.single),
                     ),
                   ),
-                  label('Length'),
+                  label(l.t('Length', 'المدة')),
                   SegmentedButton<Duration>(
                     showSelectedIcon: false,
                     segments: [
                       for (final d in GameSettings.lengths)
                         ButtonSegment(
                           value: d,
-                          label: Text('${d.inSeconds} s'),
+                          label: Text(
+                            l.t('${d.inSeconds} s', '${d.inSeconds} ث'),
+                          ),
                         ),
                     ],
                     selected: {_settings.length},
@@ -304,7 +358,7 @@ class _FingerGamePageState extends State<FingerGamePage>
                 minimumSize: const Size.fromHeight(54),
               ),
               icon: const Icon(Icons.videocam_outlined),
-              label: const Text('Start'),
+              label: Text(l.start),
             ),
           ],
         ),
@@ -359,9 +413,12 @@ class _FingerGamePageState extends State<FingerGamePage>
                       color: KhattyColors.childInk.withValues(alpha: 0.78),
                       borderRadius: BorderRadius.circular(KhattyRadii.card),
                     ),
-                    child: const Text(
-                      'Show your hand',
-                      style: TextStyle(
+                    child: Text(
+                      context.l10n.t(
+                        'Show your hand',
+                        'أظهر يدك أمام الكاميرا',
+                      ),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -420,7 +477,10 @@ class _FingerGamePageState extends State<FingerGamePage>
           const Icon(Icons.timer_outlined, color: KhattyColors.primary),
           const SizedBox(width: 6),
           Text(
-            '${(left.inMilliseconds / 1000).ceil()} s',
+            context.l10n.t(
+              '${(left.inMilliseconds / 1000).ceil()} s',
+              '${(left.inMilliseconds / 1000).ceil()} ث',
+            ),
             style: text.titleMedium?.copyWith(
               color: KhattyColors.childInk,
               fontWeight: FontWeight.w700,
@@ -513,7 +573,7 @@ class _FingerGamePageState extends State<FingerGamePage>
               ),
               const SizedBox(height: 8),
               Text(
-                _cap(game.target.spoken),
+                _cap(_fingerName(game.target, context.l10n)),
                 style: text.titleLarge?.copyWith(
                   color: KhattyColors.childInk,
                   fontWeight: FontWeight.w700,
@@ -533,6 +593,7 @@ class _FingerGamePageState extends State<FingerGamePage>
   Widget _done() {
     final g = _game!;
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final best = _bestBefore;
     final reaction = g.averageReaction;
     return FitOrScroll(
@@ -549,7 +610,9 @@ class _FingerGamePageState extends State<FingerGamePage>
                 const QalloumMascot(pose: QalloumPose.celebrate, height: 88),
                 const SizedBox(height: 10),
                 Text(
-                  best != null && g.hits > best ? 'New best!' : 'Well done!',
+                  best != null && g.hits > best
+                      ? l.t('New best!', 'رقم قياسي جديد!')
+                      : l.t('Well done!', 'أحسنت!'),
                   style: text.headlineMedium?.copyWith(
                     color: KhattyColors.childInk,
                     fontWeight: FontWeight.w700,
@@ -582,31 +645,43 @@ class _FingerGamePageState extends State<FingerGamePage>
                   runSpacing: 8,
                   children: [
                     KhattyPillBadge(
-                      label: 'Wrong finger: ${g.wrongs}',
+                      label: l.t(
+                        'Wrong finger: ${g.wrongs}',
+                        'إصبع خاطئ: ${g.wrongs}',
+                      ),
                       background: KhattyColors.surfaceCard,
                       foreground: KhattyColors.childInk,
                     ),
                     KhattyPillBadge(
-                      label: 'Missed: ${g.misses}',
+                      label: l.t('Missed: ${g.misses}', 'فاتت: ${g.misses}'),
                       background: KhattyColors.surfaceCard,
                       foreground: KhattyColors.childInk,
                     ),
                     KhattyPillBadge(
-                      label: 'Accuracy: ${(g.accuracy * 100).round()}%',
+                      label: l.t(
+                        'Accuracy: ${(g.accuracy * 100).round()}%',
+                        'الدقّة: ${(g.accuracy * 100).round()}%',
+                      ),
                       background: KhattyColors.surfaceCard,
                       foreground: KhattyColors.childInk,
                     ),
                     if (reaction != null)
                       KhattyPillBadge(
-                        label:
-                            'Average time: '
-                            '${(reaction.inMilliseconds / 1000).toStringAsFixed(1)} s',
+                        label: l.t(
+                          'Average time: '
+                              '${(reaction.inMilliseconds / 1000).toStringAsFixed(1)} s',
+                          'متوسط الزمن: '
+                              '${(reaction.inMilliseconds / 1000).toStringAsFixed(1)} ث',
+                        ),
                         background: KhattyColors.surfaceCard,
                         foreground: KhattyColors.childInk,
                       ),
                     if (best != null)
                       KhattyPillBadge(
-                        label: 'Best before: $best',
+                        label: l.t(
+                          'Best before: $best',
+                          'أفضل رقم سابق: $best',
+                        ),
                         background: KhattyColors.surfaceCard,
                         foreground: KhattyColors.childInk,
                       ),
@@ -621,12 +696,12 @@ class _FingerGamePageState extends State<FingerGamePage>
                     OutlinedButton.icon(
                       onPressed: () => setState(() => _phase = _Phase.setup),
                       icon: const Icon(Icons.tune),
-                      label: const Text('Settings'),
+                      label: Text(l.settings),
                     ),
                     FilledButton.icon(
                       onPressed: _start,
                       icon: const Icon(Icons.replay),
-                      label: const Text('Play again'),
+                      label: Text(l.playAgain),
                     ),
                   ],
                 ),
@@ -640,24 +715,40 @@ class _FingerGamePageState extends State<FingerGamePage>
 
   Widget _problemView() {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     final (title, detail) = switch (_problem!) {
       HandSourceProblem.unsupported => (
-        'This game needs a phone or tablet',
-        'It uses the front camera to follow your hand. Try it on an '
-            'Android or iOS device.',
+        l.t(
+          'This game needs a phone or tablet',
+          'تحتاج هذه اللعبة إلى هاتف أو جهاز لوحي',
+        ),
+        l.t(
+          'It uses the front camera to follow your hand. Try it on an '
+              'Android or iOS device.',
+          'تستخدم الكاميرا الأمامية لمتابعة يدك. جرّبها على جهاز Android أو iOS.',
+        ),
       ),
       HandSourceProblem.noCamera => (
-        'No camera found',
-        'This game uses the front camera to follow your hand.',
+        l.t('No camera found', 'لم يتم العثور على كاميرا'),
+        l.t(
+          'This game uses the front camera to follow your hand.',
+          'تستخدم هذه اللعبة الكاميرا الأمامية لمتابعة يدك.',
+        ),
       ),
       HandSourceProblem.denied => (
-        'The camera is not allowed',
-        'Allow the camera for this app in the device settings, then try '
-            'again. Nothing is recorded or saved.',
+        l.t('The camera is not allowed', 'لم يتم السماح باستخدام الكاميرا'),
+        l.t(
+          'Allow the camera for this app in the device settings, then try '
+              'again. Nothing is recorded or saved.',
+          'اسمح للتطبيق باستخدام الكاميرا من إعدادات الجهاز ثم حاول مجدداً. لا يتم تسجيل أو حفظ أي شيء.',
+        ),
       ),
       HandSourceProblem.failed => (
-        'The camera did not start',
-        'Close other apps that use the camera and try again.',
+        l.t('The camera did not start', 'تعذّر تشغيل الكاميرا'),
+        l.t(
+          'Close other apps that use the camera and try again.',
+          'أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مجدداً.',
+        ),
       ),
     };
     return Center(
@@ -702,7 +793,7 @@ class _FingerGamePageState extends State<FingerGamePage>
               const SizedBox(height: 22),
               FilledButton(
                 onPressed: () => setState(() => _phase = _Phase.setup),
-                child: const Text('Back'),
+                child: Text(l.back),
               ),
             ],
           ),

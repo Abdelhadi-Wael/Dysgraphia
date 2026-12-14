@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -75,18 +76,25 @@ class LettersPage extends ConsumerWidget {
     if (data == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final lang = ref.watch(effectiveLanguageProvider);
+    final l = context.l10n;
     final history = data.history;
     final text = Theme.of(context).textTheme;
     final shapeIds = warmUpShapes.keys.toList();
-    final wordBest = bestStarsFor(history, practiceWords.keys);
+    final letterTemplates = lettersFor(lang).values.toList();
+    final groups = wordGroupsFor(lang);
+    final wordBest = bestStarsFor(history, practiceWordsFor(lang).keys);
     return Scaffold(
-      appBar: AppBar(title: const Text('Practise')),
+      appBar: AppBar(title: Text(l.t('Practise', 'التمرين'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          const KhattyHeroBanner(
-            title: 'What shall we practise?',
-            subtitle: 'Pick warm-ups, letters, or words with Qalloum.',
+          KhattyHeroBanner(
+            title: l.t('What shall we practise?', 'على ماذا نتدرّب اليوم؟'),
+            subtitle: l.t(
+              'Pick warm-ups, letters, or words with Qalloum.',
+              'اختر الإحماء أو الحروف أو الكلمات مع قلّوم.',
+            ),
             pose: QalloumPose.idle,
             mascotHeight: 68,
             background: KhattyColors.childSky,
@@ -94,7 +102,9 @@ class LettersPage extends ConsumerWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: Text('Warm-up', style: text.titleLarge)),
+              Expanded(
+                child: Text(l.t('Warm-up', 'الإحماء'), style: text.titleLarge),
+              ),
               TextButton.icon(
                 onPressed: () => openLetter(
                   context,
@@ -103,7 +113,7 @@ class LettersPage extends ConsumerWidget {
                   queue: shapeIds.sublist(1),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Do them all'),
+                label: Text(l.t('Do them all', 'كلها')),
               ),
             ],
           ),
@@ -122,14 +132,17 @@ class LettersPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pinch It',
+                        l.t('Pinch It', 'اقرصها'),
                         style: text.titleMedium?.copyWith(
                           color: KhattyColors.childInk,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        'Touch your thumb to each finger. Uses the camera.',
+                        l.t(
+                          'Touch your thumb to each finger. Uses the camera.',
+                          'المس إبهامك بكل إصبع. تستخدم الكاميرا.',
+                        ),
                         style: text.bodySmall?.copyWith(
                           color: KhattyColors.textMuted,
                         ),
@@ -152,16 +165,17 @@ class LettersPage extends ConsumerWidget {
             onTap: (id) => openLetter(context, ref, id),
           ),
           const SizedBox(height: 16),
-          Text('Letters', style: text.titleLarge),
+          Text(l.t('Letters', 'الحروف'), style: text.titleLarge),
           const SizedBox(height: 4),
           LetterStarsGrid(
-            best: bestStars(history),
+            templates: letterTemplates,
+            best: bestStars(history, language: lang),
             shrinkWrap: true,
-            onTap: (l) => openLetter(context, ref, l),
+            onTap: (letter) => openLetter(context, ref, letter),
           ),
           const SizedBox(height: 16),
-          Text('Words', style: text.titleLarge),
-          for (final g in wordGroups) ...[
+          Text(l.t('Words', 'الكلمات'), style: text.titleLarge),
+          for (final g in groups) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -174,7 +188,7 @@ class LettersPage extends ConsumerWidget {
                     queue: [for (final w in g.words.skip(1)) 'word-$w'],
                   ),
                   icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Do them all'),
+                  label: Text(l.t('Do them all', 'كلها')),
                 ),
               ],
             ),
@@ -238,7 +252,7 @@ class WordTile extends StatelessWidget {
               const SizedBox(height: 4),
               stars == null
                   ? Text(
-                      'New',
+                      context.l10n.t('New', 'جديد'),
                       style: text.labelMedium?.copyWith(
                         color: KhattyColors.textMuted,
                       ),

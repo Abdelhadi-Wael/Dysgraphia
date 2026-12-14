@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_language.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
@@ -18,12 +20,13 @@ void openChallenge(BuildContext context, WidgetRef ref, Challenge c) {
   // A "locked" message from the journey would otherwise stay on screen and
   // cover the challenge's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  final all = journeyFor(c.language);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ChallengePage(
         challenge: c,
         review: reviewLetter(h, c),
-        hasNext: c.number < journey.length,
+        hasNext: c.displayNumber < all.length,
         onAttempt: data.addAttempt,
         onComplete: (stars) =>
             data.addChallenge(ChallengeRecord(number: c.number, stars: stars)),
@@ -63,25 +66,31 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
   }
 
   /// Distance from the bottom of the (reversed) list to the middle of
-  /// challenge [n]: padding, level banners so far, and the rows below it.
-  static double _centreOf(int n) {
-    final c = challengeNumber(n);
-    final levels = journeyLevels.indexOf(c.level) + 1;
+  /// challenge at 1-based [displayNumber]: padding, level banners so far,
+  /// and the rows below it.
+  static double _centreOf(int displayNumber, AppLanguage language) {
+    final c = challengeNumber(displayNumber, language: language);
+    final levels = journeyLevelsFor(language).indexOf(c.level) + 1;
     return 32 +
         levels * JourneyPage.levelHeaderHeight +
-        (n - 1) * JourneyPage.rowHeight +
+        (displayNumber - 1) * JourneyPage.rowHeight +
         JourneyPage.rowHeight / 2;
   }
 
-  void _centre(int n, double viewport) {
+  void _centre(int displayNumber, AppLanguage language, double viewport) {
     if (_userScrolled) return;
-    if (_centredForHeight == viewport && _centredForChallenge == n) return;
+    if (_centredForHeight == viewport &&
+        _centredForChallenge == displayNumber) {
+      return;
+    }
     _centredForHeight = viewport;
-    _centredForChallenge = n;
+    _centredForChallenge = displayNumber;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients || _userScrolled) return;
       final max = _scroll.position.maxScrollExtent;
-      _scroll.jumpTo((_centreOf(n) - viewport / 2).clamp(0.0, max));
+      _scroll.jumpTo(
+        (_centreOf(displayNumber, language) - viewport / 2).clamp(0.0, max),
+      );
     });
   }
 
@@ -91,14 +100,18 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
     final p = data?.current;
     if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
-    final current = currentChallenge(h);
-    final level = current?.level ?? journeyLevels.last;
-    final (done, total) = levelProgress(h, level);
+    final lang = p.language;
+    final l = context.l10n;
+    final levels = journeyLevelsFor(lang);
+    final allChallenges = journeyFor(lang);
+    final current = currentChallenge(h, language: lang);
+    final level = current?.level ?? levels.last;
+    final (done, total) = levelProgress(h, level, language: lang);
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: Navigator.of(context).canPop()
-          ? AppBar(title: const Text('Writing Adventure'))
+          ? AppBar(title: Text(l.t('Writing Adventure', 'مغامرة الكتابة')))
           : null,
       body: SafeArea(
         child: Column(
@@ -119,7 +132,10 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            "${p.name}'s writing journey",
+                            l.t(
+                              "${p.name}'s writing journey",
+                              'رحلة كتابة ${p.name}',
+                            ),
                             style: text.titleLarge?.copyWith(
                               color: KhattyColors.childInk,
                             ),
@@ -144,7 +160,7 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                '${totalStars(h)}',
+                                '${totalStars(h, language: lang)}',
                                 key: const Key('journey-stars'),
                                 style: text.titleMedium?.copyWith(
                                   color: KhattyColors.childInk,
@@ -162,8 +178,11 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                         Expanded(
                           child: Text(
                             current == null
-                                ? 'Journey complete!'
-                                : 'Level ${level.id} · ${level.name}',
+                                ? l.t('Journey complete!', 'أكملت الرحلة!')
+                                : l.t(
+                                    'Level ${level.id} · ${level.name}',
+                                    'المستوى ${level.id} · ${level.name}',
+                                  ),
                             style: text.titleSmall?.copyWith(
                               color: KhattyColors.childInk,
                             ),
@@ -171,7 +190,7 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                         ),
                         KhattyPillBadge(
                           textKey: const Key('level-progress'),
-                          label: '$done of $total',
+                          label: l.t('$done of $total', '$done من $total'),
                           background: KhattyColors.surfaceCard,
                           foreground: KhattyColors.primaryDark,
                         ),
@@ -192,7 +211,11 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  _centre(current?.number ?? journey.length, box.maxHeight);
+                  _centre(
+                    current?.displayNumber ?? allChallenges.length,
+                    lang,
+                    box.maxHeight,
+                  );
                   return NotificationListener<UserScrollNotification>(
                     onNotification: (_) {
                       _userScrolled = true;
@@ -206,9 +229,11 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
                       controller: _scroll,
                       padding: const EdgeInsets.symmetric(vertical: 32),
                       children: [
-                        for (final lv in journeyLevels) ...[
-                          _LevelHeader(level: lv, history: h),
-                          for (final c in journey.where((c) => c.level == lv))
+                        for (final lv in levels) ...[
+                          _LevelHeader(level: lv, history: h, language: lang),
+                          for (final c in allChallenges.where(
+                            (c) => c.level == lv,
+                          ))
                             _PathRow(
                               challenge: c,
                               history: h,
@@ -230,16 +255,22 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
 }
 
 class _LevelHeader extends StatelessWidget {
-  const _LevelHeader({required this.level, required this.history});
+  const _LevelHeader({
+    required this.level,
+    required this.history,
+    required this.language,
+  });
 
   final JourneyLevel level;
   final History history;
+  final AppLanguage language;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final (done, total) = levelProgress(history, level);
+    final l = context.l10n;
+    final (done, total) = levelProgress(history, level, language: language);
     return SizedBox(
       height: JourneyPage.levelHeaderHeight,
       child: Center(
@@ -250,7 +281,10 @@ class _LevelHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
           ),
           child: Text(
-            'Level ${level.id} · ${level.name} · $done/$total',
+            l.t(
+              'Level ${level.id} · ${level.name} · $done/$total',
+              'المستوى ${level.id} · ${level.name} · $done/$total',
+            ),
             style: text.titleSmall?.copyWith(
               color: scheme.onSecondaryContainer,
             ),
@@ -279,9 +313,11 @@ class _PathRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final i = challenge.number - 1;
+    final l = context.l10n;
+    final all = journeyFor(challenge.language);
+    final i = challenge.displayNumber - 1;
     final x = JourneyPage.nodeX(i);
-    final firstInLevel = journey.firstWhere((c) => c.level == challenge.level);
+    final firstInLevel = all.firstWhere((c) => c.level == challenge.level);
     final stars = challengeStars(history, challenge.number);
     final unlocked = isUnlocked(
       history,
@@ -291,8 +327,9 @@ class _PathRow extends ConsumerWidget {
     final size = isCurrent ? 84.0 : 68.0;
     final nodeTop = (JourneyPage.rowHeight - size) / 2 - 8;
     // The node below is bigger when it is the current challenge.
+    final current = currentChallenge(history, language: challenge.language);
     final previousIsCurrent =
-        currentChallenge(history)?.number == challenge.number - 1;
+        current?.displayNumber == challenge.displayNumber - 1;
     final previousSize = previousIsCurrent ? 84.0 : 68.0;
 
     final (bg, fg, border) = stars != null
@@ -314,14 +351,16 @@ class _PathRow extends ConsumerWidget {
       onTap: () {
         if (unlocked) {
           openChallenge(context, ref, challenge);
-        } else {
+        } else if (current != null) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(
                 content: Text(
-                  'Finish challenge ${currentChallenge(history)!.number} '
-                  'to open this one',
+                  l.t(
+                    'Finish challenge ${current.displayNumber} to open this one',
+                    'أكمل التحدّي ${current.displayNumber} لفتح هذا التحدّي',
+                  ),
                 ),
               ),
             );
@@ -354,7 +393,7 @@ class _PathRow extends ConsumerWidget {
             KhattyStarRow(stars: stars, size: 17, spacing: 1)
           else
             Text(
-              isCurrent ? 'Start!' : '${challenge.number}',
+              isCurrent ? l.t('Start!', 'ابدأ!') : '${challenge.displayNumber}',
               style: text.labelMedium?.copyWith(
                 color: isCurrent
                     ? KhattyColors.primaryDark

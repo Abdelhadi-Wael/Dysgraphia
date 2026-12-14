@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/models/history.dart';
 import '../../core/widgets/fit_or_scroll.dart';
 import '../templates/watch_view.dart';
@@ -34,7 +35,7 @@ class WordPage extends StatefulWidget {
 }
 
 class _WordPageState extends State<WordPage> {
-  late final _word = practiceWords[widget.word]!;
+  late final _word = wordTemplateFor(widget.word);
   late var _step = widget.initialStep;
 
   void _next() => Navigator.of(context).pushReplacement(
@@ -50,12 +51,13 @@ class _WordPageState extends State<WordPage> {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text(_word.model.label),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: SegmentedButton<WordStep>(
               key: const Key('word-steps'),
               showSelectedIcon: false,
@@ -63,12 +65,12 @@ class _WordPageState extends State<WordPage> {
                 ButtonSegment(
                   value: WordStep.watch,
                   icon: narrow ? null : const Icon(Icons.play_circle_outline),
-                  label: const Text('Watch'),
+                  label: Text(l.t('Watch', 'شاهد')),
                 ),
                 ButtonSegment(
                   value: WordStep.write,
                   icon: narrow ? null : const Icon(Icons.edit),
-                  label: const Text('Write'),
+                  label: Text(l.t('Write', 'اكتب')),
                 ),
               ],
               selected: {_step},
@@ -86,8 +88,11 @@ class _WordPageState extends State<WordPage> {
           child: switch (_step) {
             WordStep.watch => WatchView(
               template: _word.model,
-              intro: 'Watch how to write the word ${_word.word}.',
-              nextLabel: 'Write it',
+              intro: l.t(
+                'Watch how to write the word ${_word.word}.',
+                'شاهد كيف نكتب كلمة ${_word.word}.',
+              ),
+              nextLabel: l.t('Write it', 'اكتبها'),
               onNext: () => setState(() => _step = WordStep.write),
             ),
             WordStep.write => WordView(
@@ -104,7 +109,10 @@ class _WordPageState extends State<WordPage> {
               ),
               nextLabel: widget.queue.isEmpty
                   ? null
-                  : 'Next word: ${practiceWords[widget.queue.first]!.word}',
+                  : l.t(
+                      'Next word: ${wordTemplateFor(widget.queue.first).word}',
+                      'الكلمة التالية: ${wordTemplateFor(widget.queue.first).word}',
+                    ),
               onNext: widget.queue.isEmpty ? null : _next,
             ),
           },

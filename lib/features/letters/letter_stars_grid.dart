@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../templates/letter_template_view.dart';
@@ -68,13 +69,17 @@ class LetterStarsGrid extends StatelessWidget {
                 Expanded(
                   child: LetterTemplateView(template: t, showHints: false),
                 ),
-                if (t.isShape) Text(t.label, style: text.titleSmall),
+                if (t.isShape)
+                  Text(
+                    context.l10n.warmUpLabel(t.letter, t.label),
+                    style: text.titleSmall,
+                  ),
                 SizedBox(
                   height: 28,
                   child: stars == null
                       ? Center(
                           child: Text(
-                            'New',
+                            context.l10n.t('New', 'جديد'),
                             style: text.labelMedium?.copyWith(
                               color: KhattyColors.textMuted,
                             ),
