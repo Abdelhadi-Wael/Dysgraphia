@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/history.dart';
-import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import '../profiles/profile_avatar.dart';
 import '../progress/practice_plan.dart';
 import 'challenge_page.dart';
@@ -12,7 +14,7 @@ import 'journey.dart';
 /// Opens challenge [c] for the current profile; results are saved.
 void openChallenge(BuildContext context, WidgetRef ref, Challenge c) {
   final data = ref.read(appDataProvider.notifier);
-  final h = ref.read(appDataProvider).requireValue.history;
+  final h = ref.read(appDataProvider).value?.history ?? History.empty;
   // A "locked" message from the journey would otherwise stay on screen and
   // cover the challenge's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -85,88 +87,105 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(appDataProvider).requireValue;
-    final p = data.current!;
+    final data = ref.watch(appDataProvider).value;
+    final p = data?.current;
+    if (data == null || p == null) return const SizedBox.shrink();
     final h = data.history;
     final current = currentChallenge(h);
     final level = current?.level ?? journeyLevels.last;
     final (done, total) = levelProgress(h, level);
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      appBar: Navigator.of(context).canPop()
+          ? AppBar(title: const Text('Writing Adventure'))
+          : null,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Card(
-                color: scheme.primaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          ProfileAvatar(avatar: p.avatar, size: 44),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              p.mode == ProfileMode.kid
-                                  ? "${p.name}'s writing journey"
-                                  : 'Your writing journey',
-                              style: text.titleLarge?.copyWith(
-                                color: scheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.star_rounded,
-                            color: Colors.amber.shade600,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${totalStars(h)}',
-                            key: const Key('journey-stars'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: KhattyPastelCard(
+                background: KhattyColors.amberSoft,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const QalloumMascot(pose: QalloumPose.wave, height: 52),
+                        const SizedBox(width: 10),
+                        ProfileAvatar(avatar: p.avatar, size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            "${p.name}'s writing journey",
                             style: text.titleLarge?.copyWith(
-                              color: scheme.onPrimaryContainer,
+                              color: KhattyColors.childInk,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              current == null
-                                  ? 'Journey complete!'
-                                  : 'Level ${level.id} · ${level.name}',
-                              style: text.titleSmall?.copyWith(
-                                color: scheme.onPrimaryContainer,
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: KhattyColors.surfaceCard,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: KhattyColors.star,
+                                size: 22,
                               ),
-                            ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${totalStars(h)}',
+                                key: const Key('journey-stars'),
+                                style: text.titleMedium?.copyWith(
+                                  color: KhattyColors.childInk,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            '$done of $total',
-                            key: const Key('level-progress'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            current == null
+                                ? 'Journey complete!'
+                                : 'Level ${level.id} · ${level.name}',
                             style: text.titleSmall?.copyWith(
-                              color: scheme.onPrimaryContainer,
+                              color: KhattyColors.childInk,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: done / total,
-                        minHeight: 10,
-                        borderRadius: BorderRadius.circular(5),
-                        backgroundColor: scheme.surface.withValues(alpha: 0.6),
-                      ),
-                    ],
-                  ),
+                        ),
+                        KhattyPillBadge(
+                          textKey: const Key('level-progress'),
+                          label: '$done of $total',
+                          background: KhattyColors.surfaceCard,
+                          foreground: KhattyColors.primaryDark,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: done / total,
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(999),
+                      color: KhattyColors.primary,
+                      backgroundColor: KhattyColors.surfaceCard,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -267,7 +286,7 @@ class _PathRow extends ConsumerWidget {
     final unlocked = isUnlocked(
       history,
       challenge,
-      all: ref.watch(appDataProvider).requireValue.dev.unlockAll,
+      all: ref.watch(appDataProvider).value?.dev.unlockAll ?? false,
     );
     final size = isCurrent ? 84.0 : 68.0;
     final nodeTop = (JourneyPage.rowHeight - size) / 2 - 8;
@@ -277,13 +296,17 @@ class _PathRow extends ConsumerWidget {
     final previousSize = previousIsCurrent ? 84.0 : 68.0;
 
     final (bg, fg, border) = stars != null
-        ? (scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary)
+        ? (
+            KhattyColors.successSoft,
+            KhattyColors.childInk,
+            KhattyColors.success,
+          )
         : isCurrent
-        ? (scheme.primary, scheme.onPrimary, scheme.tertiary)
+        ? (KhattyColors.primary, KhattyColors.textOnPrimary, KhattyColors.star)
         : (
-            scheme.surfaceContainerHighest,
-            scheme.outline,
-            scheme.outlineVariant,
+            KhattyColors.surfaceCard,
+            KhattyColors.textMuted,
+            KhattyColors.surfaceBorder,
           );
 
     final node = GestureDetector(
@@ -328,23 +351,15 @@ class _PathRow extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           if (stars != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var k = 1; k <= 3; k++)
-                  Icon(
-                    k <= stars ? Icons.star_rounded : Icons.star_border_rounded,
-                    size: 16,
-                    color: Colors.amber.shade600,
-                  ),
-              ],
-            )
+            KhattyStarRow(stars: stars, size: 17, spacing: 1)
           else
             Text(
               isCurrent ? 'Start!' : '${challenge.number}',
               style: text.labelMedium?.copyWith(
-                color: isCurrent ? scheme.primary : scheme.outline,
-                fontWeight: isCurrent ? FontWeight.bold : null,
+                color: isCurrent
+                    ? KhattyColors.primaryDark
+                    : KhattyColors.textMuted,
+                fontWeight: isCurrent ? FontWeight.w700 : null,
               ),
             ),
         ],

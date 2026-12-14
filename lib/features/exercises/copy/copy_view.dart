@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/audio/app_audio.dart';
+import '../../../core/models/profile.dart';
 import '../../../core/models/stroke.dart';
+import '../../../core/theme/khatty_theme.dart';
+import '../../../core/widgets/writing_hand_scope.dart';
 import '../../canvas/writing_canvas.dart';
 import '../../canvas/writing_controller.dart';
 import '../../canvas/writing_shortcuts.dart';
@@ -263,8 +266,15 @@ class _CopyViewState extends State<CopyView> {
           width: w,
           label: 'Look',
           child: Card(
-            color: scheme.surfaceContainerHighest,
+            color: KhattyColors.childPaper,
             clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KhattyRadii.canvas),
+              side: const BorderSide(
+                color: KhattyColors.surfaceBorder,
+                width: 1.5,
+              ),
+            ),
             child: LetterTemplateView(
               key: const Key('copy-model'),
               template: widget.template,
@@ -278,11 +288,12 @@ class _CopyViewState extends State<CopyView> {
               ? 'Box ${i + 1} of ${widget.attempts}'
               : 'Box ${i + 1} of ${widget.attempts}: write here',
           child: Card(
+            color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(KhattyRadii.canvas),
               side: BorderSide(
-                color: _finished ? scheme.outlineVariant : scheme.primary,
+                color: _finished ? KhattyColors.surfaceBorder : scheme.primary,
                 width: 2,
               ),
             ),
@@ -295,16 +306,13 @@ class _CopyViewState extends State<CopyView> {
             ),
           ),
         );
+        final leftHanded = WritingHandScope.of(context) == Hand.left;
+        final sideChildren = leftHanded
+            ? [writing, const SizedBox(width: gap), model]
+            : [model, const SizedBox(width: gap), writing];
         return Center(
           child: side
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    model,
-                    const SizedBox(width: gap),
-                    writing,
-                  ],
-                )
+              ? Row(mainAxisSize: MainAxisSize.min, children: sideChildren)
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -353,9 +361,14 @@ class _CopyViewState extends State<CopyView> {
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              color: i == _active
+                  ? KhattyColors.primarySoft
+                  : KhattyColors.surfaceCard,
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: i == _active ? scheme.primary : scheme.outlineVariant,
+                color: i == _active
+                    ? scheme.primary
+                    : KhattyColors.surfaceBorder,
                 width: i == _active ? 2 : 1,
               ),
             ),
@@ -375,8 +388,8 @@ class _CopyViewState extends State<CopyView> {
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
                     color: _scores[i] == null
-                        ? scheme.outlineVariant
-                        : Colors.amber.shade600,
+                        ? KhattyColors.surfaceBorder
+                        : KhattyColors.star,
                     size: 16,
                   ),
               ],

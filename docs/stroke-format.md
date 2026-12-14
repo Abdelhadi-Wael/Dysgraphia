@@ -82,7 +82,7 @@ On the canvas test screen, write something and press **Export JSON**
 | Platform | Folder |
 |---|---|
 | Linux desktop | `~/Documents/dysgraphia_exports/` |
-| Android | `Android/data/com.dysgraphia.dysgraphia_app/files/dysgraphia_exports/` (USB file transfer, or `adb pull /sdcard/Android/data/com.dysgraphia.dysgraphia_app/files/dysgraphia_exports`) |
+| Android | `Android/data/com.khatty.app/files/dysgraphia_exports/` (USB file transfer, or `adb pull /sdcard/Android/data/com.khatty.app/files/dysgraphia_exports`) |
 
 The pop-up after saving also has a **Copy JSON** button.
 

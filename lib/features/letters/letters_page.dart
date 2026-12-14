@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/state/app_data.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import '../progress/practice_plan.dart';
 import '../templates/letter_page.dart';
 import '../templates/warmup_shapes.dart';
@@ -49,15 +52,27 @@ class LettersPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(appDataProvider).requireValue.history;
+    final data = ref.watch(appDataProvider).value;
+    if (data == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final history = data.history;
     final text = Theme.of(context).textTheme;
     final shapeIds = warmUpShapes.keys.toList();
     final wordBest = bestStarsFor(history, practiceWords.keys);
     return Scaffold(
       appBar: AppBar(title: const Text('Practise')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          const KhattyHeroBanner(
+            title: 'What shall we practise?',
+            subtitle: 'Pick warm-ups, letters, or words with Qalloum.',
+            pose: QalloumPose.idle,
+            mascotHeight: 68,
+            background: KhattyColors.childSky,
+          ),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(child: Text('Warm-up', style: text.titleLarge)),
@@ -145,7 +160,11 @@ class WordTile extends StatelessWidget {
     return Card(
       key: Key('word-tile-$word'),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: KhattyColors.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KhattyRadii.card),
+        side: const BorderSide(color: KhattyColors.surfaceBorder),
+      ),
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
@@ -154,23 +173,21 @@ class WordTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(word, style: text.headlineSmall),
+              Text(
+                word,
+                style: text.headlineSmall?.copyWith(
+                  color: KhattyColors.childInk,
+                ),
+              ),
               const SizedBox(height: 4),
               stars == null
-                  ? Text('New', style: text.labelMedium)
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var k = 1; k <= 3; k++)
-                          Icon(
-                            k <= stars!
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            size: 18,
-                            color: Colors.amber.shade600,
-                          ),
-                      ],
-                    ),
+                  ? Text(
+                      'New',
+                      style: text.labelMedium?.copyWith(
+                        color: KhattyColors.textMuted,
+                      ),
+                    )
+                  : KhattyStarRow(stars: stars!, size: 18, spacing: 1),
             ],
           ),
         ),

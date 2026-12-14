@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (gitignored) and fill in your
+# Play Store upload keystore details before building release bundles.
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=upload
+storeFile=/absolute/path/to/upload-keystore.jks

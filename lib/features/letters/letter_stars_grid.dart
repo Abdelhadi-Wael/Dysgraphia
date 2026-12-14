@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
 import '../templates/letter_template_view.dart';
 import '../templates/letter_templates.dart';
 
@@ -49,11 +51,15 @@ class LetterStarsGrid extends StatelessWidget {
         return Card(
           key: Key('letter-tile-${t.letter}'),
           clipBehavior: Clip.antiAlias,
+          color: KhattyColors.surfaceCard,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: highlight.contains(t.letter)
-                ? BorderSide(color: scheme.primary, width: 2)
-                : BorderSide.none,
+            borderRadius: BorderRadius.circular(KhattyRadii.card),
+            side: BorderSide(
+              color: highlight.contains(t.letter)
+                  ? scheme.primary
+                  : KhattyColors.surfaceBorder,
+              width: highlight.contains(t.letter) ? 2 : 1,
+            ),
           ),
           child: InkWell(
             onTap: () => onTap(t.letter),
@@ -66,19 +72,20 @@ class LetterStarsGrid extends StatelessWidget {
                 SizedBox(
                   height: 28,
                   child: stars == null
-                      ? Center(child: Text('New', style: text.labelMedium))
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var k = 1; k <= 3; k++)
-                              Icon(
-                                k <= stars
-                                    ? Icons.star_rounded
-                                    : Icons.star_border_rounded,
-                                size: 18,
-                                color: Colors.amber.shade600,
-                              ),
-                          ],
+                      ? Center(
+                          child: Text(
+                            'New',
+                            style: text.labelMedium?.copyWith(
+                              color: KhattyColors.textMuted,
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: KhattyStarRow(
+                            stars: stars,
+                            size: 18,
+                            spacing: 1,
+                          ),
                         ),
                 ),
               ],

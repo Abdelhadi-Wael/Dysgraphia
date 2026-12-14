@@ -6,6 +6,9 @@ import '../../core/widgets/fit_or_scroll.dart';
 
 import '../../core/audio/app_audio.dart';
 import '../../core/models/history.dart';
+import '../../core/theme/khatty_theme.dart';
+import '../../core/widgets/khatty_components.dart';
+import '../../core/widgets/khatty_mascot.dart';
 import '../exercises/copy/copy_view.dart';
 import '../exercises/trace/trace_view.dart';
 import '../templates/letter_page.dart';
@@ -153,10 +156,14 @@ class _ChallengePageState extends State<ChallengePage> {
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 2,
-                  child: LinearProgressIndicator(
-                    value: _index / total,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: _index / total,
+                      minHeight: 8,
+                      backgroundColor: KhattyColors.primarySoft,
+                      color: KhattyColors.primary,
+                    ),
                   ),
                 ),
               ],
@@ -234,51 +241,69 @@ class _Celebration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Challenge ${challenge.number} complete!',
-            style: text.headlineMedium,
-          ),
-          const SizedBox(height: 24),
-          Row(
-            key: Key('celebration-stars-$stars'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: KhattyPastelCard(
+          background: KhattyColors.starSoft,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 1; i <= 3; i++)
-                // Stars pop in one after another.
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: Duration(milliseconds: 300 + i * 250),
-                  curve: Curves.elasticOut,
-                  builder: (context, v, child) =>
-                      Transform.scale(scale: v, child: child),
-                  child: Icon(
-                    i <= stars ? Icons.star_rounded : Icons.star_border_rounded,
-                    size: 96,
-                    color: Colors.amber.shade600,
-                  ),
+              const QalloumMascot(pose: QalloumPose.celebrate, height: 84),
+              const SizedBox(height: 10),
+              Text(
+                'Challenge ${challenge.number} complete!',
+                style: text.headlineMedium?.copyWith(
+                  color: KhattyColors.childInk,
                 ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                key: Key('celebration-stars-$stars'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 1; i <= 3; i++)
+                    // Stars pop in one after another.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: Duration(milliseconds: 300 + i * 250),
+                      curve: Curves.elasticOut,
+                      builder: (context, v, child) =>
+                          Transform.scale(scale: v, child: child),
+                      child: Icon(
+                        i <= stars
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 72,
+                        color: i <= stars
+                            ? KhattyColors.star
+                            : KhattyColors.surfaceBorder,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                hasNext
+                    ? 'Challenge ${challenge.number + 1} is now open.'
+                    : 'You finished the whole journey!',
+                style: text.titleMedium?.copyWith(
+                  color: KhattyColors.primaryDark,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                style: FilledButton.styleFrom(minimumSize: const Size(220, 54)),
+                icon: const Icon(Icons.route),
+                label: const Text('Back to journey'),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            hasNext
-                ? 'Challenge ${challenge.number + 1} is now open.'
-                : 'You finished the whole journey!',
-            style: text.titleMedium?.copyWith(color: scheme.primary),
-          ),
-          const SizedBox(height: 32),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).pop(),
-            style: FilledButton.styleFrom(minimumSize: const Size(220, 56)),
-            icon: const Icon(Icons.route),
-            label: const Text('Back to journey'),
-          ),
-        ],
+        ),
       ),
     );
   }

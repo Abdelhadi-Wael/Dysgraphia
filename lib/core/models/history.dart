@@ -1,7 +1,7 @@
 import '../utils/time.dart';
 import 'stroke.dart';
 
-enum PracticeKind { trace, copy, word }
+enum PracticeKind { trace, copy, word, game }
 
 /// One finished, scored letter (a completed trace or one checked copy box)
 /// or one checked word (then [letter] is the word's id, e.g. "word-cat").
@@ -63,6 +63,8 @@ class CheckRecord {
     required this.tasks,
     required this.skipped,
     this.file,
+    this.overallScore,
+    this.taskScores = const {},
     DateTime? at,
   }) : at = utcMillis(at ?? DateTime.now());
 
@@ -73,11 +75,19 @@ class CheckRecord {
   /// Path of the exported assessment file, if saving it worked.
   final String? file;
 
+  /// Composite 0..1 handwriting indicator score for this check, if scored.
+  final double? overallScore;
+
+  /// Per-task 0..1 indicator scores keyed by `AssessmentTask.id`.
+  final Map<String, double> taskScores;
+
   Map<String, dynamic> toJson() => {
     'at': at.toIso8601String(),
     'tasks': tasks,
     'skipped': skipped,
     'file': file,
+    if (overallScore != null) 'overallScore': overallScore,
+    if (taskScores.isNotEmpty) 'taskScores': taskScores,
   };
 
   factory CheckRecord.fromJson(Map<String, dynamic> j) => CheckRecord(
@@ -85,6 +95,11 @@ class CheckRecord {
     tasks: (j['tasks'] as num).toInt(),
     skipped: (j['skipped'] as num).toInt(),
     file: j['file'] as String?,
+    overallScore: (j['overallScore'] as num?)?.toDouble(),
+    taskScores: {
+      for (final e in (j['taskScores'] as Map? ?? const {}).entries)
+        e.key.toString(): (e.value as num).toDouble(),
+    },
   );
 }
 
