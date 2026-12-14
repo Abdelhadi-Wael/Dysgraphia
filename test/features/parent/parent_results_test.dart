@@ -10,6 +10,7 @@ import 'package:dysgraphia_app/features/exercises/copy/copy_view.dart';
 import 'package:dysgraphia_app/features/export/drawing_exporter.dart';
 import 'package:dysgraphia_app/features/parent/handwriting_summary.dart';
 import 'package:dysgraphia_app/features/parent/parent_results_page.dart';
+import 'package:dysgraphia_app/features/parent/report_pdf.dart';
 import 'package:dysgraphia_app/features/settings/settings_page.dart';
 import 'package:dysgraphia_app/features/templates/letter_templates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,6 +123,8 @@ void main() {
         find.byKey(const Key('export-parent-report')),
         200,
       );
+      await tester.ensureVisible(find.byKey(const Key('export-parent-report')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('export-parent-report')));
       await tester.pumpAndSettle();
 
@@ -191,6 +194,62 @@ void main() {
 
       final (leftModelX, leftCanvasX) = await measure(Hand.left);
       expect(leftCanvasX, lessThan(leftModelX));
+    },
+  );
+
+  test(
+    'buildParentReportPdf generates a valid non-empty PDF document',
+    () async {
+      final profile = Profile.create(name: 'Sami', researchCode: 'P04');
+      final day1 = DateTime.utc(2026, 12, 10, 10);
+      final day2 = DateTime.utc(2026, 12, 12, 10);
+      final history = History(
+        attempts: [
+          Attempt(
+            letter: 'a',
+            kind: PracticeKind.copy,
+            stars: 2,
+            overall: 0.7,
+            score: {
+              'looks': 0.7,
+              'size': 0.7,
+              'position': 0.7,
+              'movement': 0.7,
+            },
+            drawing: Drawing([
+              Stroke(const [StrokePoint(0, 0), StrokePoint(0.5, 0.5, t: 50)]),
+            ]),
+            at: day1,
+          ),
+          Attempt(
+            letter: 'b',
+            kind: PracticeKind.copy,
+            stars: 3,
+            overall: 0.9,
+            score: {
+              'looks': 0.9,
+              'size': 0.9,
+              'position': 0.9,
+              'movement': 0.9,
+            },
+            drawing: Drawing([
+              Stroke(const [StrokePoint(0, 0), StrokePoint(0.5, 0.5, t: 50)]),
+            ]),
+            at: day2,
+          ),
+        ],
+        checks: [
+          CheckRecord(tasks: 4, skipped: 0, overallScore: 0.85, at: day2),
+        ],
+      );
+
+      final summary = HandwritingSummary.fromHistory(history);
+      expect(summary.trend, hasLength(2));
+      expect(summary.recentCheckScore, closeTo(0.85, 1e-6));
+
+      final pdfBytes = await buildParentReportPdf(profile, summary);
+      expect(pdfBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(pdfBytes.take(5)), '%PDF-');
     },
   );
 }

@@ -44,6 +44,15 @@ class DrawingExporter {
     return file;
   }
 
+  /// Writes binary bytes (e.g. a formatted PDF report) as `<stem>.<ext>`.
+  Future<File> saveBytes(String stem, String ext, List<int> bytes) async {
+    final dir = Directory('${(await _baseDirectory()).path}/$folderName');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$stem.$ext');
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
+  }
+
   /// `<prefix>_<UTC time>` with characters that are unsafe in file names
   /// replaced by `_`.
   static String fileStem(String prefix, DateTime createdAt) {
