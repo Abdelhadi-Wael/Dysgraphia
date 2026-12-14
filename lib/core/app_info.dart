@@ -7,6 +7,6 @@ abstract final class AppInfo {
       'Guided handwriting practice and progress tracking designed for '
       'children, including learners with dysgraphia.';
   static const privacySummary =
-      'All profiles, practice history, and handwriting checks stay stored '
-      'locally on this device unless you choose to export them.';
+      'All profiles and practice history stay stored locally on this device '
+      'unless you choose to export a progress report.';
 }

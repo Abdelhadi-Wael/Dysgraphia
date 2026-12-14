@@ -6,8 +6,6 @@ import 'package:dysgraphia_app/core/models/guide_geometry.dart';
 import 'package:dysgraphia_app/core/models/profile.dart';
 import 'package:dysgraphia_app/core/models/stroke.dart';
 import 'package:dysgraphia_app/core/state/app_data.dart';
-import 'package:dysgraphia_app/features/assessment/assessment_page.dart';
-import 'package:dysgraphia_app/features/assessment/assessment_task.dart';
 import 'package:dysgraphia_app/features/dev/dev_tools_page.dart';
 import 'package:dysgraphia_app/features/exercises/trace/trace_view.dart';
 import 'package:dysgraphia_app/features/games/river_bridge_page.dart';
@@ -129,8 +127,6 @@ void main() {
     ),
     'challenge': () =>
         ChallengePage(challenge: challengeNumber(9), review: 'a'),
-    'check shapes': () => AssessmentPage(tasks: [defaultAssessmentTasks[0]]),
-    'check sentence': () => AssessmentPage(tasks: [defaultAssessmentTasks[3]]),
     'dev tools': () => const DevToolsPage(),
     'letter gallery': () => const LetterGalleryPage(),
   };

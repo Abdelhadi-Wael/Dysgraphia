@@ -13,6 +13,7 @@ import '../../core/widgets/khatty_components.dart';
 import '../export/drawing_exporter.dart';
 import '../profiles/profile_avatar.dart';
 import '../progress/progress_page.dart';
+import '../words/word_templates.dart';
 import 'handwriting_summary.dart';
 import 'report_pdf.dart';
 
@@ -160,9 +161,7 @@ class ParentResultsPage extends ConsumerWidget {
     final onTrack = summary.onTrack;
     final text = Theme.of(context).textTheme;
 
-    final lastDate = h.checks.isNotEmpty
-        ? 'Last check: ${formatWhen(h.checks.last.at)}'
-        : h.attempts.isNotEmpty
+    final lastDate = h.attempts.isNotEmpty
         ? 'Last practice: ${formatWhen(h.attempts.last.at)}'
         : 'No sessions yet';
 
@@ -228,7 +227,7 @@ class ParentResultsPage extends ConsumerWidget {
                       const SizedBox(height: 14),
                       Text(
                         summary.lettersPractised == 0
-                            ? 'Complete a few letter exercises or a writing check to see personalized progress insights here.'
+                            ? 'Complete a few letter exercises or games to see personalized progress insights here.'
                             : onTrack
                             ? '${p.name} is making steady progress across ${summary.lettersPractised} letters with an average of ${summary.avgStars.toStringAsFixed(1)} stars.'
                             : 'We noticed a few letters that could use extra practice. Short daily sessions with Qalloum will help build confidence.',
@@ -276,16 +275,12 @@ class ParentResultsPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                       _MetricRow(
-                        icon: Icons.assignment_turned_in_outlined,
-                        title: 'Writing checks',
-                        subtitle: summary.checksCompleted == 0
-                            ? 'Not taken yet'
-                            : summary.recentCheckScore != null
-                            ? '${summary.checksCompleted} completed · ${(summary.recentCheckScore! * 100).round()}% indicator'
-                            : summary.recentCheckCompletionRate != null
-                            ? '${summary.checksCompleted} completed · ${(summary.recentCheckCompletionRate! * 100).round()}% tasks done'
-                            : '${summary.checksCompleted} completed',
-                        good: summary.checksCompleted > 0,
+                        icon: Icons.spellcheck_rounded,
+                        title: 'Words practised',
+                        subtitle: summary.wordsPractised == 0
+                            ? 'No words written yet'
+                            : '${summary.wordsPractised} of ${practiceWords.length} words',
+                        good: summary.wordsPractised >= 3,
                       ),
                     ],
                   ),

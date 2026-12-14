@@ -8,6 +8,7 @@ import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
 import '../letters/letter_stars_grid.dart';
 import '../letters/letters_page.dart';
+import '../words/word_templates.dart';
 import 'practice_plan.dart';
 
 /// Summary, best stars per letter and recent practice. Charts come later.
@@ -73,9 +74,10 @@ class ProgressPage extends ConsumerWidget {
                     iconColor: KhattyColors.amber,
                   ),
                   StatCard(
-                    icon: Icons.assignment_outlined,
-                    label: 'Writing checks',
-                    value: '${h.checks.length}',
+                    icon: Icons.spellcheck_rounded,
+                    label: 'Words done',
+                    value:
+                        '${bestStarsFor(h, practiceWords.keys).length} of ${practiceWords.length}',
                     tint: KhattyColors.successSoft,
                     iconColor: KhattyColors.success,
                   ),

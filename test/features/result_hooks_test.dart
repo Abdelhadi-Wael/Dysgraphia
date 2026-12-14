@@ -1,13 +1,7 @@
-import 'dart:io';
-
 import 'package:dysgraphia_app/core/models/guide_geometry.dart';
 import 'package:dysgraphia_app/core/models/history.dart';
 import 'package:dysgraphia_app/core/models/stroke.dart';
-import 'package:dysgraphia_app/features/assessment/assessment_page.dart';
-import 'package:dysgraphia_app/features/assessment/assessment_result.dart';
-import 'package:dysgraphia_app/features/assessment/assessment_task.dart';
 import 'package:dysgraphia_app/features/exercises/trace/trace_view.dart';
-import 'package:dysgraphia_app/features/export/drawing_exporter.dart';
 import 'package:dysgraphia_app/features/templates/letter_page.dart';
 import 'package:dysgraphia_app/features/templates/letter_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,34 +110,5 @@ void main() {
     }
     expect(find.text('Copy again'), findsOneWidget);
     expect(find.textContaining('Next letter'), findsNothing);
-  });
-
-  testWidgets('the handwriting check reports its result and file', (
-    tester,
-  ) async {
-    _tablet(tester);
-    final tmp = Directory.systemTemp.createTempSync('dys_hook');
-    addTearDown(() => tmp.deleteSync(recursive: true));
-    AssessmentResult? result;
-    File? file;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AssessmentPage(
-          tasks: [defaultAssessmentTasks.last],
-          exporter: DrawingExporter(baseDirectory: () async => tmp),
-          onSaved: (r, f) {
-            result = r;
-            file = f;
-          },
-        ),
-      ),
-    );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Skip'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
-    expect(result?.tasks.single.skipped, isTrue);
-    expect(file?.existsSync(), isTrue);
   });
 }

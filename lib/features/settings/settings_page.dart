@@ -3,24 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
-
-import '../../core/models/history.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
-import '../assessment/assessment_page.dart';
-import '../assessment/assessment_scorer.dart';
 import '../dev/dev_tools_page.dart';
 import '../onboarding/consent_page.dart';
 import '../onboarding/onboarding_flow_page.dart';
 import '../profiles/profile_avatar.dart';
 import '../profiles/profile_form_page.dart';
-import '../progress/progress_page.dart';
 
-/// The "Me" / Parent Settings tab: who is practising, the writing check, and
-/// settings.
+/// Parent Settings tab: profile management, audio, privacy, and app info.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({
     super.key,
@@ -41,7 +35,6 @@ class SettingsPage extends ConsumerWidget {
     if (data == null || p == null) {
       return const SizedBox.shrink(); // switching away
     }
-    final h = data.history;
     void push(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
@@ -121,58 +114,6 @@ class SettingsPage extends ConsumerWidget {
                                   .updateProfile(p.copyWith(sounds: v)),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      KhattyPastelCard(
-                        background: KhattyColors.childSky,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 6,
-                        ),
-                        child: ListTile(
-                          leading: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: const BoxDecoration(
-                              color: KhattyColors.surfaceCard,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.assignment_outlined,
-                              color: KhattyColors.primary,
-                            ),
-                          ),
-                          title: const Text('Writing check'),
-                          subtitle: Text(
-                            h.checks.isEmpty
-                                ? 'About 5 minutes, not done yet'
-                                : 'Last done ${formatWhen(h.checks.last.at)}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => push(
-                            AssessmentPage(
-                              participant: p.researchCode,
-                              onSaved: (result, file) {
-                                final scored = const AssessmentScorer().score(
-                                  result,
-                                );
-                                ref
-                                    .read(appDataProvider.notifier)
-                                    .addCheck(
-                                      CheckRecord(
-                                        tasks: result.tasks.length,
-                                        skipped: result.tasks
-                                            .where((t) => t.skipped)
-                                            .length,
-                                        file: file?.path,
-                                        overallScore: scored.overall,
-                                        taskScores: scored.taskScores,
-                                      ),
-                                    );
-                              },
-                            ),
-                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -258,9 +199,10 @@ class SettingsPage extends ConsumerWidget {
                                             "Reset ${p.name}'s history?",
                                           ),
                                           content: const Text(
-                                            'This clears all stars, challenges, '
-                                            'and checks for this profile on this '
-                                            'device. Exported files are kept.',
+                                            'This clears all stars and '
+                                            'practice history for this profile '
+                                            'on this device. Exported files '
+                                            'are kept.',
                                           ),
                                           actions: [
                                             TextButton(

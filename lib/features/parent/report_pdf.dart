@@ -207,11 +207,6 @@ Future<Uint8List> buildParentReportPdf(
                 'Active streak',
                 '${summary.streak} ${summary.streak == 1 ? 'day' : 'days'}',
               ],
-              [
-                'Writing checks completed',
-                '${summary.checksCompleted}'
-                    '${summary.recentCheckScore != null ? ' (latest indicator: ${pct(summary.recentCheckScore!)})' : ''}',
-              ],
             ],
           ),
           pw.SizedBox(height: 20),

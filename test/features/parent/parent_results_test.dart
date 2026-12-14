@@ -90,7 +90,6 @@ void main() {
     expect(report, contains('Sami (Code P02)'));
     expect(report, contains('Left-handed'));
     expect(report, contains('Shape clarity: 90%'));
-    expect(report, contains('Latest check completion: 75%'));
     expect(report, contains('not constitute a medical diagnosis'));
   });
 

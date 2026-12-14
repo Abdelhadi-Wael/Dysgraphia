@@ -2,14 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/models/history.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
-import '../assessment/assessment_page.dart';
-import '../assessment/assessment_scorer.dart';
 import '../games/river_bridge_page.dart';
 import '../games/star_constellation_page.dart';
 import '../journey/journey.dart';
@@ -140,42 +137,6 @@ class GamesHubPage extends ConsumerWidget {
                     fit: BoxFit.contain,
                   ),
                   onTap: () => push(const WordHubPage()),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-check'),
-                  background: KhattyColors.pastelPeach,
-                  playColor: KhattyColors.amber,
-                  title: 'Writing Check',
-                  subtitle: 'A quick 5-minute handwriting check',
-                  badge: h.checks.isEmpty
-                      ? 'New check'
-                      : '${h.checks.length} completed',
-                  illustration: SvgPicture.asset(
-                    'assets/illustrations/game_new_adventure.svg',
-                    fit: BoxFit.contain,
-                  ),
-                  onTap: () => push(
-                    AssessmentPage(
-                      participant: p.researchCode,
-                      onSaved: (result, file) {
-                        final scored = const AssessmentScorer().score(result);
-                        ref
-                            .read(appDataProvider.notifier)
-                            .addCheck(
-                              CheckRecord(
-                                tasks: result.tasks.length,
-                                skipped: result.tasks
-                                    .where((t) => t.skipped)
-                                    .length,
-                                file: file?.path,
-                                overallScore: scored.overall,
-                                taskScores: scored.taskScores,
-                              ),
-                            );
-                      },
-                    ),
-                  ),
                 ),
               ],
             ),

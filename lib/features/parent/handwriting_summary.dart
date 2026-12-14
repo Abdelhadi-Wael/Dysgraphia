@@ -96,9 +96,8 @@ class HandwritingSummary {
         h.attempts.isNotEmpty || h.checks.isNotEmpty || h.challenges.isNotEmpty;
 
     final consistency = hasData
-        ? ((streak / 7).clamp(0.0, 1.0) * 0.45 +
-                  (best.length / 26).clamp(0.0, 1.0) * 0.35 +
-                  (h.checks.isNotEmpty ? 0.20 : 0.0))
+        ? ((streak / 7).clamp(0.0, 1.0) * 0.55 +
+                  (best.length / 26).clamp(0.0, 1.0) * 0.45)
               .clamp(0.0, 1.0)
         : 0.0;
 
@@ -181,15 +180,7 @@ class HandwritingSummary {
       ..writeln(
         'Average letter stars: ${lettersPractised == 0 ? 'N/A' : avgStars.toStringAsFixed(1)} / 3.0',
       )
-      ..writeln('Active streak: $streak ${streak == 1 ? 'day' : 'days'}')
-      ..writeln('Writing checks completed: $checksCompleted');
-
-    if (recentCheckCompletionRate != null) {
-      buf.writeln(
-        'Latest check completion: ${pct(recentCheckCompletionRate!)}'
-        '${recentCheckScore != null ? ' · Indicator: ${pct(recentCheckScore!)}' : ''}',
-      );
-    }
+      ..writeln('Active streak: $streak ${streak == 1 ? 'day' : 'days'}');
 
     buf
       ..writeln()
