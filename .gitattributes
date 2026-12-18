@@ -1,1 +1,1 @@
-backend/docs/** linguist-generated=true
+backend/docs/* linguist-generated=true linguist-detectable=false
