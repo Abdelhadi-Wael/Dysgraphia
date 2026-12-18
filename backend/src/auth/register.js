@@ -37,7 +37,7 @@ const registerUser = async (req, res) => {
         <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Dysgraphia - Verify your email</title>
+        <title>Khatty - Verify your email</title>
         </head>
         <body style="margin:0; padding:24px 12px; background:#FAF8F5; font-family:Arial,Helvetica,sans-serif; color:#1B1C1A;">
             <div style="display:flex; flex-direction:column; width:100%; max-width:576px; margin:0 auto;">
@@ -46,7 +46,7 @@ const registerUser = async (req, res) => {
                     <h1 style="margin:0 0 8px; font-size:28px; line-height:36px;">Verify Your Email Address</h1>
                     <p style="margin:0 0 8px; font-size:14px; line-height:20px;">Hi ${username},</p>
                     <p style="margin:0 0 24px; font-size:14px; line-height:20px; color:#5B5F64;">
-                      Welcome to Dysgraphia! Please confirm your email address to activate your account and start practicing handwriting.
+                      Welcome to Khatty! Please confirm your email address to activate your account and start practicing handwriting.
                     </p>
 
                     <div style="display:flex;">
@@ -58,7 +58,7 @@ const registerUser = async (req, res) => {
 
                     <div style="padding-top:16px; font-size:12px; line-height:18px; color:#5B5F64;">
                       <p style="margin:0 0 4px;">This verification link expires in 24 hours.</p>
-                      <p style="margin:0;">If you did not create a Dysgraphia account, you can safely ignore this email.</p>
+                      <p style="margin:0;">If you did not create a Khatty account, you can safely ignore this email.</p>
                     </div>
 
                 </div>

@@ -1,6 +1,6 @@
-# Dysgraphia API
+# Khatty API
 
-REST API for Dysgraphia, a handwriting practice app for children with dysgraphia.
+REST API for Khatty, a handwriting practice app for children with dysgraphia.
 
 Full reference with schemas: [PDF](docs/API-Docs.pdf). For the interactive version, download [docs/index.html](docs/index.html) and open it in a browser.
 

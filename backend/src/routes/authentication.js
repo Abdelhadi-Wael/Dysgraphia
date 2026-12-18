@@ -21,8 +21,8 @@ router.post("/forgot-password", limiter, async (req, res) => await forgotPasswor
 router.post("/reset-password", limiter, async (req, res) => await resetPassword(req, res));
 
 router.post("/login", limiter, login);
-router.post("/refresh-token", limiter, refreshToken);
-router.post("/logout", limiter, logout);
+router.post("/refresh-token", refreshToken);
+router.post("/logout", logout);
 
 // Returns the logged-in user. Also an example of protecting a route.
 router.get("/me", requireAuth, async (req, res) => {

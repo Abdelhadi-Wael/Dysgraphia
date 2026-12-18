@@ -1,12 +1,16 @@
 import User from "../models/user.js";
+import RefreshToken from "../models/refreshToken.js";
 import { getRandomToken, hash, sendEmail } from "./helpers.js";
 import bcrypt from "bcryptjs";
 
 export async function forgotPassword(req, res) {
-  const { email } = req.body;
+  const { email } = req.body ?? {};
+  if (!email) {
+    return res.status(400).json({ message: "Email is required." });
+  }
 
   const user = await User.findOne({
-    email: email.toLowerCase(),
+    email: String(email).toLowerCase(),
   });
 
   if (user) {
@@ -21,13 +25,13 @@ export async function forgotPassword(req, res) {
     } else {
       await sendEmail(
         email,
-        "Dysgraphia - Reset your password",
+        "Khatty - Reset your password",
         `<!DOCTYPE html>
           <html lang="en">
               <head>
               <meta charset="UTF-8">
               <meta name="viewport" content="width=device-width, initial-scale=1.0">
-              <title>Dysgraphia - Reset your password</title>
+              <title>Khatty - Reset your password</title>
               </head>
               <body style="margin:0; padding:24px 12px; background:#FAF8F5; font-family:Arial,Helvetica,sans-serif; color:#1B1C1A;">
                   <div style="display:flex; flex-direction:column; width:100%; max-width:576px; margin:0 auto;">
@@ -36,7 +40,7 @@ export async function forgotPassword(req, res) {
                           <h1 style="margin:0 0 8px; font-size:28px; line-height:36px;">Reset Your Password</h1>
                           <p style="margin:0 0 8px; font-size:14px; line-height:20px;">Hi ${user.username},</p>
                           <p style="margin:0 0 24px; font-size:14px; line-height:20px; color:#5B5F64;">
-                            We received a request to reset the password for your Dysgraphia account. Use the button below to choose a new password.
+                            We received a request to reset the password for your Khatty account. Use the button below to choose a new password.
                           </p>
 
                           <div style="display:flex;">
@@ -57,28 +61,32 @@ export async function forgotPassword(req, res) {
           </html>`,
       );
     }
-
-    return res.status(200).json({
-      message:
-        "If an account with that email exists, a password reset link has been sent.",
-    });
   }
+
+  return res.status(200).json({
+    message:
+      "If an account with that email exists, a password reset link has been sent.",
+  });
 }
 
 export async function resetPassword(req, res) {
-  const { token, newPassword } = req.body;
+  const { token, newPassword } = req.body ?? {};
+  if (!token || !newPassword) {
+    return res.status(400).json({ message: "Token and new password are required." });
+  }
 
   const user = await User.findOne({
-    resetTokenHash: hash(token),
+    resetTokenHash: hash(String(token)),
     resetTokenExpires: { $gt: new Date() },
   });
 
   if (user) {
-    user.password = await bcrypt.hash(newPassword, 10);
+    user.password = await bcrypt.hash(String(newPassword), 10);
     user.resetTokenHash = undefined;
     user.resetTokenExpires = undefined;
 
     await user.save();
+    await RefreshToken.deleteMany({ user: user._id });
 
     return res.status(200).json({
       message:
