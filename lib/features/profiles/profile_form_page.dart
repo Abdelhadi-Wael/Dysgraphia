@@ -47,7 +47,7 @@ class _ProfileFormPageState extends ConsumerState<ProfileFormPage> {
   late var _hand = _seed?.hand ?? Hand.right;
   late AppLanguage _language =
       _seed?.language ?? ref.read(effectiveLanguageProvider);
-  late var _readAloud = _seed?.readAloud ?? true;
+  late var _readAloud = _seed?.readAloud ?? false;
   late var _sounds = _seed?.sounds ?? true;
   final _penTest = WritingController();
   String? _nameError;

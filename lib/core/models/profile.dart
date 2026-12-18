@@ -14,7 +14,7 @@ class Profile {
     this.hand = Hand.right,
     this.language = AppLanguage.en,
     this.researchCode,
-    this.readAloud = true,
+    this.readAloud = false,
     this.sounds = true,
     DateTime? createdAt,
   }) : createdAt = utcMillis(createdAt ?? DateTime.now());
@@ -26,7 +26,7 @@ class Profile {
     Hand hand = Hand.right,
     AppLanguage language = AppLanguage.en,
     String? researchCode,
-    bool readAloud = true,
+    bool readAloud = false,
     bool sounds = true,
   }) => Profile(
     id: newId(),
@@ -101,8 +101,8 @@ class Profile {
     hand: Hand.values.byName(j['hand'] as String? ?? 'right'),
     language: AppLanguage.fromCode(j['language'] as String?),
     researchCode: j['researchCode'] as String?,
-    // Older files have no audio settings: default to on.
-    readAloud: j['readAloud'] as bool? ?? true,
+    // Older files have no audio settings: read-aloud off, sounds on.
+    readAloud: j['readAloud'] as bool? ?? false,
     sounds: j['sounds'] as bool? ?? true,
     createdAt: DateTime.parse(j['createdAt'] as String),
   );

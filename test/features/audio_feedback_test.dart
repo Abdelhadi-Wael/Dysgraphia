@@ -162,19 +162,19 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('profile audio defaults are on and can be turned off', () {
+  test('profile defaults: read-aloud off, sounds on, both toggleable', () {
     final p = Profile.create(name: 'Sami');
-    expect((p.readAloud, p.sounds), (true, true));
+    expect((p.readAloud, p.sounds), (false, true));
     // Older saved profiles without the fields get the defaults.
     final old = Profile.fromJson(
       {...p.toJson()}
         ..remove('readAloud')
         ..remove('sounds'),
     );
-    expect((old.readAloud, old.sounds), (true, true));
-    final quiet = p.copyWith(readAloud: false, sounds: false);
-    final back = Profile.fromJson(quiet.toJson());
-    expect((back.readAloud, back.sounds), (false, false));
+    expect((old.readAloud, old.sounds), (false, true));
+    final toggled = p.copyWith(readAloud: true, sounds: false);
+    final back = Profile.fromJson(toggled.toJson());
+    expect((back.readAloud, back.sounds), (true, false));
   });
 
   test('silent audio and a scope-less context do nothing', () async {
