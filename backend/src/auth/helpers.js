@@ -12,22 +12,63 @@ export function hash(token) {
 // MAIL
 const transporter = process.env.SMTP_HOST ? nodemailer.createTransport({
     host: process.env.SMTP_HOST,
-    port: process.env.SMTP_PORT,
-    secure: true,
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: Number(process.env.SMTP_PORT) === 465,
     auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
     }
 }) : null;
 
+async function sendViaMailjet(to, subject, html) {
+    const auth = Buffer.from(
+        `${process.env.MAILJET_API_KEY}:${process.env.MAILJET_SECRET_KEY}`
+    ).toString("base64");
+
+    const response = await fetch("https://api.mailjet.com/v3.1/send", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Basic ${auth}`,
+        },
+        body: JSON.stringify({
+            Messages: [
+                {
+                    From: {
+                        Email: process.env.EMAIL_FROM || "noreply@khatty.app",
+                        Name: "Khatty",
+                    },
+                    To: [{ Email: to }],
+                    Subject: subject,
+                    HTMLPart: html,
+                },
+            ],
+        }),
+    });
+
+    if (!response.ok) {
+        const body = await response.text();
+        throw new Error(`Mailjet error ${response.status}: ${body}`);
+    }
+}
+
 export async function sendEmail(to, subject, html) {
-    if(process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "development") {
         console.log(`Sending email to ${to}: ${subject}\n\n${html}`);
         return;
     }
 
+    if (process.env.MAILJET_API_KEY && process.env.MAILJET_SECRET_KEY) {
+        try {
+            await sendViaMailjet(to, subject, html);
+        } catch (error) {
+            console.error("Error sending email via Mailjet:", error);
+        }
+        return;
+    }
+
     if (!transporter) {
-        console.error("SMTP transporter is not configured.");
+        console.error("Mail provider is not configured (set MAILJET_API_KEY/MAILJET_SECRET_KEY or SMTP_HOST).");
         return;
     }
 
