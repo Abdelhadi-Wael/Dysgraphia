@@ -8,6 +8,7 @@ import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import '../games/game_levels_page.dart';
 import '../profiles/profile_avatar.dart';
 import '../progress/practice_plan.dart';
 import 'challenge_page.dart';
@@ -111,7 +112,46 @@ class _JourneyPageState extends ConsumerState<JourneyPage> {
 
     return Scaffold(
       appBar: Navigator.of(context).canPop()
-          ? AppBar(title: Text(l.t('Writing Adventure', 'مغامرة الكتابة')))
+          ? AppBar(
+              title: Text(l.t('Writing Adventure', 'مغامرة الكتابة')),
+              actions: [
+                IconButton(
+                  key: const Key('game-benefits-button'),
+                  tooltip: l.t('Benefits of this game', 'فوائد هذه اللعبة'),
+                  icon: const Icon(Icons.info_outline_rounded),
+                  onPressed: () => showGameBenefitsSheet(
+                    context,
+                    title: l.t('Writing Adventure', 'مغامرة الكتابة'),
+                    accentColor: KhattyColors.pastelMintStrong,
+                    bannerBackground: KhattyColors.pastelMint,
+                    benefits: const [
+                      GameBenefit(
+                        icon: Icons.draw_rounded,
+                        titleEn: 'Letter Formation',
+                        titleAr: 'تشكيل الحروف',
+                        detailEn: 'Teaches consistent start points, direction, and stroke order.',
+                        detailAr:
+                            'يعلّم نقطة البداية واتّجاه الحرف وترتيب الخطوات.',
+                      ),
+                      GameBenefit(
+                        icon: Icons.memory_rounded,
+                        titleEn: 'Muscle Memory',
+                        titleAr: 'الذاكرة الحركية',
+                        detailEn: 'Watch, trace, and copy steps make writing automatic over time.',
+                        detailAr: 'المشاهدة والتتبّع والنسخ تجعل الكتابة تلقائية بمرور الوقت.',
+                      ),
+                      GameBenefit(
+                        icon: Icons.space_bar_rounded,
+                        titleEn: 'Word Spacing & Size',
+                        titleAr: 'الحجم والمسافات',
+                        detailEn: 'Guided lines build neat spacing and even letter heights.',
+                        detailAr: 'السطور الإرشادية تضبط ارتفاع الحروف وتناسق المسافات.',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
           : null,
       body: SafeArea(
         child: Column(
