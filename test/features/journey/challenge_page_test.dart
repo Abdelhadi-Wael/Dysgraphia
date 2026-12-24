@@ -53,7 +53,7 @@ class _FakeAudio implements AppAudio {
   final said = <String>[];
   final played = <Sfx>[];
   @override
-  Future<void> say(String text) async => said.add(text);
+  Future<void> say(String text, {bool force = false}) async => said.add(text);
   @override
   Future<void> play(Sfx sfx) async => played.add(sfx);
   @override
