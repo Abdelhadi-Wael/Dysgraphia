@@ -263,19 +263,21 @@ void main() {
     expect(find.text('My Profile'), findsWidgets);
   });
 
-  testWidgets('Games Hub shows the 4 focused cards and Qalloum pick badge', (
+  testWidgets('Games Hub shows the 6 activity cards and Qalloum pick badge', (
     tester,
   ) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
 
+    expect(find.byKey(const Key('hub-card-writing')), findsOneWidget);
     expect(find.byKey(const Key('hub-card-river-bridge')), findsOneWidget);
     expect(
       find.byKey(const Key('hub-card-star-constellation')),
       findsOneWidget,
     );
+    expect(find.byKey(const Key('hub-card-listen-choose')), findsOneWidget);
+    expect(find.byKey(const Key('hub-card-maze-runner')), findsOneWidget);
     expect(find.byKey(const Key('hub-card-pinch-it')), findsOneWidget);
-    expect(find.byKey(const Key('hub-card-writing')), findsOneWidget);
     expect(find.byKey(const Key('hub-card-letters')), findsNothing);
     expect(find.byKey(const Key('hub-card-words')), findsNothing);
     expect(find.byKey(const Key('hub-recommended-badge')), findsOneWidget);

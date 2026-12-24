@@ -12,13 +12,129 @@ import '../../core/models/stroke.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import 'game_levels_page.dart';
 import 'game_shell.dart';
+
+/// Level map for **Listen & Pop**: 4 progressive levels from easy distinct
+/// letters up to tricky look-alike words.
+class ListenChooseLevelsPage extends StatelessWidget {
+  const ListenChooseLevelsPage({super.key});
+
+  static const levels = <GameLevelInfo>[
+    GameLevelInfo(
+      number: 1,
+      id: 'game-listen-choose-1',
+      titleEn: 'Easy Letters',
+      titleAr: 'حروف سهلة',
+      subtitleEn: '3 clear letters',
+      subtitleAr: '٣ حروف واضحة',
+    ),
+    GameLevelInfo(
+      number: 2,
+      id: 'game-listen-choose-2',
+      titleEn: 'Clear Quads',
+      titleAr: 'أربع بالونات',
+      subtitleEn: '4 distinct letters',
+      subtitleAr: '٤ حروف مختلفة',
+    ),
+    GameLevelInfo(
+      number: 3,
+      id: 'game-listen-choose-3',
+      titleEn: 'Tricky Twins',
+      titleAr: 'الحروف المتشابهة',
+      subtitleEn: 'Look-alike letters',
+      subtitleAr: 'حروف متقاربة الشكل',
+    ),
+    GameLevelInfo(
+      number: 4,
+      id: 'game-listen-choose-4',
+      titleEn: 'Mirror Mix',
+      titleAr: 'تحدّي المرآة',
+      subtitleEn: 'Reversals challenge',
+      subtitleAr: 'تمييز الحروف المعكوسة',
+    ),
+    GameLevelInfo(
+      number: 5,
+      id: 'game-listen-choose-5',
+      titleEn: 'Short Words',
+      titleAr: 'كلمات قصيرة',
+      subtitleEn: 'Clear 3-letter words',
+      subtitleAr: 'كلمات واضحة قصيرة',
+    ),
+    GameLevelInfo(
+      number: 6,
+      id: 'game-listen-choose-6',
+      titleEn: 'Rhyming Pop',
+      titleAr: 'كلمات متناغمة',
+      subtitleEn: 'Words that rhyme',
+      subtitleAr: 'كلمات بنفس النغمة',
+    ),
+    GameLevelInfo(
+      number: 7,
+      id: 'game-listen-choose-7',
+      titleEn: 'Word Twins',
+      titleAr: 'الكلمات المتشابهة',
+      subtitleEn: 'Nearly identical words',
+      subtitleAr: 'كلمات متقاربة الشكل',
+    ),
+    GameLevelInfo(
+      number: 8,
+      id: 'game-listen-choose-8',
+      titleEn: 'Listening Pro',
+      titleAr: 'بطل الاستماع',
+      subtitleEn: 'Mixed final challenge',
+      subtitleAr: 'التحدّي النهائي الشامل',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return GameLevelsPage(
+      title: l.t('Listen & Pop', 'استمع وافقع'),
+      subtitle: l.t(
+        'Pop balloons by ear and climb all 4 levels with Qalloum!',
+        'افقع البالونات بالاستماع وتقدّم في المستويات الأربعة مع قلّوم!',
+      ),
+      accentColor: const Color(0xFFE04F8A),
+      bannerBackground: const Color(0xFFFFEDF5),
+      levels: levels,
+      levelBuilder: (n) => ListenChoosePage(level: n),
+      benefits: const [
+        GameBenefit(
+          icon: Icons.hearing_rounded,
+          titleEn: 'Sound Awareness',
+          titleAr: 'الوعي الصوتي',
+          detailEn: 'Connects spoken letter and word sounds to print.',
+          detailAr: 'يربط بين صوت الحرف والكلمة وشكلها المكتوب.',
+        ),
+        GameBenefit(
+          icon: Icons.flip_rounded,
+          titleEn: 'Reversal Recognition',
+          titleAr: 'تمييز الحروف المتشابهة',
+          detailEn: 'Builds confidence telling apart b/d/p/q and look-alike Arabic letters.',
+          detailAr: 'يساعد على التمييز بين الحروف المتقاربة في الشكل.',
+        ),
+        GameBenefit(
+          icon: Icons.center_focus_strong_rounded,
+          titleEn: 'Focused Attention',
+          titleAr: 'التركيز والانتباه',
+          detailEn: 'Short listening rounds train careful attention without hand fatigue.',
+          detailAr: 'جولات استماع قصيرة تنمّي الانتباه دون إجهاد اليد.',
+        ),
+      ],
+    );
+  }
+}
 
 /// Audio-visual balloon-popping game (**Listen & Pop**): Qalloum speaks a
 /// letter or short word aloud (just the target, e.g. "q" or "dog"), and the
-/// child pops the matching floating balloon among look-alike distractors.
+/// child pops the matching floating balloon.
 class ListenChoosePage extends ConsumerStatefulWidget {
-  const ListenChoosePage({super.key});
+  const ListenChoosePage({super.key, this.level = 1});
+
+  /// 1-based level (1..4).
+  final int level;
 
   static const gameId = 'game-listen-choose';
 
@@ -40,7 +156,13 @@ class _Round {
 
 class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
     with TickerProviderStateMixin {
-  static const _totalRounds = 8;
+  static const _enEasyLetterGroups = <List<String>>[
+    ['a', 'm', 's'],
+    ['t', 'o', 'k'],
+    ['r', 'e', 'b'],
+    ['d', 'u', 'z'],
+    ['h', 'c', 'l'],
+  ];
 
   static const _enLetterGroups = <List<String>>[
     ['b', 'd', 'p', 'q'],
@@ -51,11 +173,26 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
     ['s', 'z', 'c', 'x'],
   ];
 
+  static const _enEasyWordGroups = <List<String>>[
+    ['cat', 'sun', 'dog', 'bed'],
+    ['hat', 'fox', 'cup', 'map'],
+    ['red', 'bus', 'pig', 'box'],
+    ['pen', 'jam', 'web', 'ant'],
+  ];
+
   static const _enWordGroups = <List<String>>[
     ['dog', 'bog', 'dot', 'dig'],
     ['cat', 'hat', 'bat', 'mat'],
     ['sun', 'fun', 'run', 'bun'],
     ['bed', 'bad', 'dad', 'pad'],
+  ];
+
+  static const _arEasyLetterGroups = <List<String>>[
+    ['ا', 'م', 'س'],
+    ['ك', 'و', 'ل'],
+    ['ب', 'ر', 'ه'],
+    ['د', 'ع', 'ي'],
+    ['ف', 'ن', 'ط'],
   ];
 
   static const _arLetterGroups = <List<String>>[
@@ -65,6 +202,12 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
     ['س', 'ش', 'ص', 'ض'],
     ['ع', 'غ', 'ف', 'ق'],
     ['ط', 'ظ', 'ص', 'ض'],
+  ];
+
+  static const _arEasyWordGroups = <List<String>>[
+    ['دار', 'شمس', 'قمر', 'ولد'],
+    ['باب', 'سمك', 'موز', 'قلم'],
+    ['نور', 'ورد', 'جمل', 'توت'],
   ];
 
   static const _arWordGroups = <List<String>>[
@@ -79,6 +222,7 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
     (Color(0xFF38BDF8), Color(0xFF0284C7), Colors.white),
     (Color(0xFFA78BFA), Color(0xFF7C3AED), Colors.white),
     (Color(0xFFFFB703), Color(0xFFD97706), Color(0xFF1F3A5F)),
+    (Color(0xFF34D399), Color(0xFF059669), Colors.white),
   ];
 
   late final AnimationController _floatCtrl = AnimationController(
@@ -122,24 +266,94 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
     return 1;
   }
 
-  List<_Round> _buildRounds(AppLanguage lang) {
-    final letterGroups = lang.isArabic ? _arLetterGroups : _enLetterGroups;
-    final wordGroups = lang.isArabic ? _arWordGroups : _enWordGroups;
-    final out = <_Round>[];
+  int get _level => widget.level.clamp(1, ListenChooseLevelsPage.levels.length);
 
-    final lPool = List<List<String>>.of(letterGroups)..shuffle(_rng);
-    for (var i = 0; i < 5; i++) {
-      final group = List<String>.of(lPool[i % lPool.length])..shuffle(_rng);
+  GameLevelInfo get _levelInfo => ListenChooseLevelsPage.levels[_level - 1];
+
+  List<_Round> _buildRounds(AppLanguage lang) {
+    final easyLetters = lang.isArabic
+        ? _arEasyLetterGroups
+        : _enEasyLetterGroups;
+    final trickyLetters = lang.isArabic ? _arLetterGroups : _enLetterGroups;
+    final easyWords = lang.isArabic ? _arEasyWordGroups : _enEasyWordGroups;
+    final trickyWords = lang.isArabic ? _arWordGroups : _enWordGroups;
+
+    _Round make(
+      List<String> src,
+      bool isWord, {
+      int? targetCount,
+      List<List<String>>? extraPool,
+    }) {
+      final group = List<String>.of(src);
+      if (targetCount != null && extraPool != null) {
+        for (final other in extraPool) {
+          for (final item in other) {
+            if (group.length >= targetCount) break;
+            if (!group.contains(item)) group.add(item);
+          }
+          if (group.length >= targetCount) break;
+        }
+      }
+      group.shuffle(_rng);
       final target = group[_rng.nextInt(group.length)];
-      out.add(_Round(target: target, choices: group, isWord: false));
+      return _Round(target: target, choices: group, isWord: isWord);
     }
-    final wPool = List<List<String>>.of(wordGroups)..shuffle(_rng);
-    for (var i = 0; i < _totalRounds - 5; i++) {
-      final group = List<String>.of(wPool[i % wPool.length])..shuffle(_rng);
-      final target = group[_rng.nextInt(group.length)];
-      out.add(_Round(target: target, choices: group, isWord: true));
+
+    switch (_level) {
+      case 1:
+        final p = List.of(easyLetters)..shuffle(_rng);
+        return [for (var i = 0; i < 5; i++) make(p[i % p.length], false)];
+      case 2:
+        final p = List.of(easyLetters)..shuffle(_rng);
+        return [
+          for (var i = 0; i < 5; i++)
+            make(
+              p[i % p.length],
+              false,
+              targetCount: 4,
+              extraPool: trickyLetters,
+            ),
+        ];
+      case 3:
+        final p = List.of(trickyLetters)..shuffle(_rng);
+        return [for (var i = 0; i < 6; i++) make(p[i % p.length], false)];
+      case 4:
+        // Breezy moving balloons with tricky reversals.
+        final p = List.of(trickyLetters.take(3))..shuffle(_rng);
+        return [for (var i = 0; i < 6; i++) make(p[i % p.length], false)];
+      case 5:
+        final p = List.of(easyWords)..shuffle(_rng);
+        return [for (var i = 0; i < 6; i++) make(p[i % p.length], true)];
+      case 6:
+        // 5-balloon rhyme round!
+        final p = List.of(trickyWords.skip(1))..shuffle(_rng);
+        return [
+          for (var i = 0; i < 6; i++)
+            make(p[i % p.length], true, targetCount: 5, extraPool: easyWords),
+        ];
+      case 7:
+        // 5 breezy word-twin balloons!
+        final p = List.of(trickyWords)..shuffle(_rng);
+        return [
+          for (var i = 0; i < 7; i++)
+            make(p[i % p.length], true, targetCount: 5, extraPool: easyWords),
+        ];
+      default:
+        // Mega finale: 5 breezy balloons mixing letters & look-alike words!
+        final lp = List.of(trickyLetters)..shuffle(_rng);
+        final wp = List.of(trickyWords)..shuffle(_rng);
+        return [
+          for (var i = 0; i < 4; i++)
+            make(
+              lp[i % lp.length],
+              false,
+              targetCount: 5,
+              extraPool: easyLetters,
+            ),
+          for (var i = 0; i < 4; i++)
+            make(wp[i % wp.length], true, targetCount: 5, extraPool: easyWords),
+        ]..shuffle(_rng);
     }
-    return out;
   }
 
   void _speakCurrent() {
@@ -222,11 +436,15 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
           .read(appDataProvider.notifier)
           .addAttempt(
             Attempt(
-              letter: ListenChoosePage.gameId,
+              letter: _levelInfo.id,
               kind: PracticeKind.trace,
               stars: _stars,
               overall: _stars / 3,
-              score: {'mistakes': _mistakes, 'rounds': _rounds.length},
+              score: {
+                'level': _level,
+                'mistakes': _mistakes,
+                'rounds': _rounds.length,
+              },
               drawing: Drawing([
                 Stroke(const [StrokePoint(0, 0)]),
               ]),
@@ -264,7 +482,7 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
-          l.t('Listen & Pop', 'استمع وافقع'),
+          l.t('Level $_level', 'المستوى $_level'),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -307,11 +525,16 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
       body: _finished
           ? SafeArea(
               child: GameCelebrationCard(
-                title: l.t('Balloon Pop Champion!', 'بطل فرقعة البالونات!'),
-                subtitle: l.t(
-                  'You popped every matching balloon with Qalloum!',
-                  'لقد فرقعت كل البالونات الصحيحة مع قلّوم!',
-                ),
+                title: l.t('Level $_level Complete!', 'أنهيت المستوى $_level!'),
+                subtitle: _level < ListenChooseLevelsPage.levels.length
+                    ? l.t(
+                        'Level ${_level + 1} is unlocked! Ready for the next challenge?',
+                        'تم فتح المستوى ${_level + 1}! جاهز للتحدّي التالي؟',
+                      )
+                    : l.t(
+                        'You mastered every level of Listen & Pop!',
+                        'لقد أتقنت كل مستويات استمع وافقع!',
+                      ),
                 stars: _stars,
                 onPlayAgain: _restart,
                 onDone: () => Navigator.of(context).pop(),
@@ -320,11 +543,14 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
           : Stack(
               fit: StackFit.expand,
               children: [
-                // Playful animated sky + sun + clouds + rolling hills backdrop.
+                // Playful themed animated sky backdrop.
                 AnimatedBuilder(
                   animation: _floatCtrl,
                   builder: (context, _) => CustomPaint(
-                    painter: _SkyBackdropPainter(t: _floatCtrl.value),
+                    painter: _SkyBackdropPainter(
+                      t: _floatCtrl.value,
+                      themeIndex: (_level - 1) ~/ 2,
+                    ),
                   ),
                 ),
                 SafeArea(
@@ -353,23 +579,69 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
                             builder: (context, constraints) {
                               final size = constraints.biggest;
                               final isWide = size.width >= 680;
+                              final count = _current.choices.length;
                               // Organic staggered balloon centers in the sky.
-                              final anchors = isWide
-                                  ? const [
-                                      Offset(0.16, 0.44),
-                                      Offset(0.39, 0.30),
-                                      Offset(0.62, 0.46),
-                                      Offset(0.84, 0.32),
-                                    ]
-                                  : const [
-                                      Offset(0.27, 0.27),
-                                      Offset(0.73, 0.23),
-                                      Offset(0.28, 0.68),
-                                      Offset(0.72, 0.64),
-                                    ];
-                              final balloonW = isWide
-                                  ? (size.width * 0.19).clamp(120.0, 175.0)
-                                  : (size.width * 0.38).clamp(115.0, 165.0);
+                              final anchors = count == 3
+                                  ? (isWide
+                                        ? const [
+                                            Offset(0.22, 0.42),
+                                            Offset(0.50, 0.28),
+                                            Offset(0.78, 0.42),
+                                          ]
+                                        : const [
+                                            Offset(0.27, 0.30),
+                                            Offset(0.73, 0.26),
+                                            Offset(0.50, 0.66),
+                                          ])
+                                  : count == 5
+                                  ? (isWide
+                                        ? const [
+                                            Offset(0.14, 0.46),
+                                            Offset(0.32, 0.26),
+                                            Offset(0.50, 0.48),
+                                            Offset(0.68, 0.26),
+                                            Offset(0.86, 0.46),
+                                          ]
+                                        : const [
+                                            Offset(0.26, 0.22),
+                                            Offset(0.74, 0.20),
+                                            Offset(0.50, 0.48),
+                                            Offset(0.26, 0.74),
+                                            Offset(0.74, 0.72),
+                                          ])
+                                  : (isWide
+                                        ? const [
+                                            Offset(0.16, 0.44),
+                                            Offset(0.39, 0.30),
+                                            Offset(0.62, 0.46),
+                                            Offset(0.84, 0.32),
+                                          ]
+                                        : const [
+                                            Offset(0.27, 0.27),
+                                            Offset(0.73, 0.23),
+                                            Offset(0.28, 0.68),
+                                            Offset(0.72, 0.64),
+                                          ]);
+                              final breezy = _level == 4 || _level >= 7;
+                              final balloonW = count == 5
+                                  ? (isWide
+                                        ? (size.width * 0.16).clamp(
+                                            108.0,
+                                            155.0,
+                                          )
+                                        : (size.width * 0.32).clamp(
+                                            102.0,
+                                            145.0,
+                                          ))
+                                  : (isWide
+                                        ? (size.width * 0.19).clamp(
+                                            120.0,
+                                            175.0,
+                                          )
+                                        : (size.width * 0.38).clamp(
+                                            115.0,
+                                            165.0,
+                                          ));
                               final balloonH = balloonW * 1.28;
 
                               return AnimatedBuilder(
@@ -387,13 +659,22 @@ class _ListenChoosePageState extends ConsumerState<ListenChoosePage>
                                         _PositionedBalloon(
                                           key: Key('listen-choice-$i'),
                                           center: Offset(
-                                            anchors[i].dx * size.width,
+                                            anchors[i].dx * size.width +
+                                                (breezy
+                                                    ? math.sin(
+                                                            _floatCtrl.value *
+                                                                    2 *
+                                                                    math.pi +
+                                                                i * 1.2,
+                                                          ) *
+                                                          18
+                                                    : 0),
                                             anchors[i].dy * size.height,
                                           ),
                                           width: balloonW,
                                           height: balloonH,
                                           label: choices[i],
-                                          palette: _balloonPalettes[i % 4],
+                                          palette: _balloonPalettes[i % 5],
                                           floatPhase:
                                               _floatCtrl.value * 2 * math.pi +
                                               i * 1.55,
@@ -836,32 +1117,67 @@ class _PopBurstPainter extends CustomPainter {
 }
 
 class _SkyBackdropPainter extends CustomPainter {
-  _SkyBackdropPainter({required this.t});
+  _SkyBackdropPainter({required this.t, this.themeIndex = 0});
 
   final double t;
+  final int themeIndex;
+
+  static const _themes = [
+    // Morning sky (L1–L2)
+    (
+      [Color(0xFF9AD9FF), Color(0xFFD9F2FF), Color(0xFFFFF8EC)],
+      Color(0xFFFFD84D),
+      KhattyColors.childHill,
+      KhattyColors.childHillDark,
+    ),
+    // Breezy mint sky (L3–L4)
+    (
+      [Color(0xFF7DD3FC), Color(0xFFBAE6FD), Color(0xFFECFDF5)],
+      Color(0xFFFDE047),
+      Color(0xFF86EFAC),
+      Color(0xFF4ADE80),
+    ),
+    // Warm sunset (L5–L6)
+    (
+      [Color(0xFFFDA4AF), Color(0xFFFED7AA), Color(0xFFFFF7ED)],
+      Color(0xFFFB923C),
+      Color(0xFFFBBF24),
+      Color(0xFFF59E0B),
+    ),
+    // Twilight sky (L7–L8)
+    (
+      [Color(0xFF312E81), Color(0xFF6366F1), Color(0xFFE0E7FF)],
+      Color(0xFFFEF08A),
+      Color(0xFF4F46E5),
+      Color(0xFF4338CA),
+    ),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Sunny sky gradient.
+    final (skyColors, sunColor, hill1Color, hill2Color) =
+        _themes[themeIndex.clamp(0, _themes.length - 1)];
+
+    // Themed sky gradient.
     canvas.drawRect(
       Offset.zero & size,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF9AD9FF), Color(0xFFD9F2FF), Color(0xFFFFF8EC)],
-          stops: [0.0, 0.58, 1.0],
+          colors: skyColors,
+          stops: const [0.0, 0.58, 1.0],
         ).createShader(Offset.zero & size),
     );
 
-    // Warm sun peeking in top-right corner.
+    // Warm sun / moon peeking in top-right corner.
     final sunC = Offset(size.width * 0.88, size.height * 0.1);
     canvas.drawCircle(
       sunC,
       54,
-      Paint()..color = KhattyColors.star.withValues(alpha: 0.25),
+      Paint()..color = sunColor.withValues(alpha: 0.25),
     );
-    canvas.drawCircle(sunC, 34, Paint()..color = const Color(0xFFFFD84D));
+    canvas.drawCircle(sunC, 34, Paint()..color = sunColor);
 
     // Soft drifting background clouds.
     final drift = math.sin(t * 2 * math.pi) * 16;
@@ -881,7 +1197,7 @@ class _SkyBackdropPainter extends CustomPainter {
       0.7,
     );
 
-    // Rolling soft green hills at the bottom.
+    // Rolling hills at the bottom.
     final hill1 = Path()
       ..moveTo(0, size.height)
       ..lineTo(0, size.height * 0.88)
@@ -899,7 +1215,7 @@ class _SkyBackdropPainter extends CustomPainter {
       )
       ..lineTo(size.width, size.height)
       ..close();
-    canvas.drawPath(hill1, Paint()..color = KhattyColors.childHill);
+    canvas.drawPath(hill1, Paint()..color = hill1Color.withValues(alpha: 0.82));
 
     final hill2 = Path()
       ..moveTo(0, size.height)
@@ -912,10 +1228,7 @@ class _SkyBackdropPainter extends CustomPainter {
       )
       ..lineTo(size.width, size.height)
       ..close();
-    canvas.drawPath(
-      hill2,
-      Paint()..color = KhattyColors.childHillDark.withValues(alpha: 0.75),
-    );
+    canvas.drawPath(hill2, Paint()..color = hill2Color.withValues(alpha: 0.75));
   }
 
   void _drawCloud(Canvas canvas, Offset c, double scale) {
@@ -937,5 +1250,6 @@ class _SkyBackdropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SkyBackdropPainter old) => old.t != t;
+  bool shouldRepaint(_SkyBackdropPainter old) =>
+      old.t != t || old.themeIndex != themeIndex;
 }

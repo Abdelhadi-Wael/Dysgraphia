@@ -12,7 +12,7 @@ import '../../app_flow_test.dart' show MemoryStore;
 
 void main() {
   testWidgets(
-    'StarConstellationPage plays through all 3 skies and saves game attempt',
+    'StarConstellationPage completes level 1 and saves game attempt',
     (tester) async {
       final sami = Profile.create(name: 'Sami');
       final store = MemoryStore()..profiles = [sami];
@@ -22,7 +22,7 @@ void main() {
           overrides: [progressStoreProvider.overrideWithValue(store)],
           child: MaterialApp(
             theme: DysgraphiaApp.theme(Brightness.light),
-            home: const StarConstellationPage(),
+            home: const StarConstellationPage(level: 1),
           ),
         ),
       );
@@ -37,7 +37,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Round 1 (4 stars)
+      // Level 1 (4 stars)
       for (final (x, y) in const [
         (0.22, 0.56),
         (0.40, 0.68),
@@ -46,31 +46,14 @@ void main() {
       ]) {
         await tapNorm(x, y);
       }
-      // Round 2 (5 stars)
-      for (final (x, y) in const [
-        (0.20, 0.64),
-        (0.35, 0.36),
-        (0.50, 0.56),
-        (0.65, 0.36),
-        (0.80, 0.64),
-      ]) {
-        await tapNorm(x, y);
-      }
-      // Round 3 (5 stars)
-      for (final (x, y) in const [
-        (0.50, 0.22),
-        (0.70, 0.46),
-        (0.50, 0.72),
-        (0.30, 0.46),
-        (0.50, 0.46),
-      ]) {
-        await tapNorm(x, y);
-      }
 
-      expect(find.text('Constellations complete!'), findsOneWidget);
+      expect(find.text('Level 1 Complete!'), findsOneWidget);
       final h = store.histories[sami.id]!;
       expect(h.attempts.single.kind, PracticeKind.game);
-      expect(h.attempts.single.letter, StarConstellationPage.gameId);
+      expect(
+        h.attempts.single.letter,
+        StarConstellationLevelsPage.levels.first.id,
+      );
       expect(h.attempts.single.stars, 3);
     },
   );

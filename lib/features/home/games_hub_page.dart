@@ -9,6 +9,9 @@ import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
 import '../fingers/finger_game_page.dart';
+import '../games/game_levels_page.dart';
+import '../games/listen_choose_page.dart';
+import '../games/maze_runner_page.dart';
 import '../games/river_bridge_page.dart';
 import '../games/star_constellation_page.dart';
 import '../journey/journey.dart';
@@ -35,12 +38,13 @@ class GamesHubPage extends ConsumerWidget {
     final l = context.l10n;
     final current = currentChallenge(h, language: lang);
     final level = current?.level ?? journeyLevelsFor(lang).last;
-    final bridgePlays = h.attempts
-        .where((a) => a.letter == RiverBridgePage.gameId)
-        .length;
-    final starPlays = h.attempts
-        .where((a) => a.letter == StarConstellationPage.gameId)
-        .length;
+    final bridgeLevel = currentUnlockedLevel(h, RiverBridgeLevelsPage.levels);
+    final starLevel = currentUnlockedLevel(
+      h,
+      StarConstellationLevelsPage.levels,
+    );
+    final mazeLevel = currentUnlockedLevel(h, MazeRunnerLevelsPage.levels);
+    final listenLevel = currentUnlockedLevel(h, ListenChooseLevelsPage.levels);
     final bestPinch = h.games.isEmpty
         ? null
         : h.games.map((g) => g.score).reduce((a, b) => a > b ? a : b);
@@ -51,6 +55,115 @@ class GamesHubPage extends ConsumerWidget {
 
     final rec = recommendExercise(h, language: lang);
     final banner = _bannerCopy(rec, l);
+
+    final cards = <Widget>[
+      _ActivityCard(
+        key: const Key('hub-card-writing'),
+        background: KhattyColors.pastelMint,
+        playColor: KhattyColors.pastelMintStrong,
+        recommended: rec.target == ExerciseTarget.writingAdventure,
+        title: l.t('Writing Adventure', 'مغامرة الكتابة'),
+        subtitle: l.t(
+          'Write with Qalloum and climb levels',
+          'اكتب مع قلّوم وتقدّم في المستويات',
+        ),
+        badge: l.t('Level ${level.id}', 'المستوى ${level.id}'),
+        illustration: _WritingIllustration(
+          sampleLetter: lang.isArabic ? 'أ' : 'a',
+        ),
+        onTap: () => push(const JourneyPage()),
+      ),
+      _ActivityCard(
+        key: const Key('hub-card-river-bridge'),
+        background: KhattyColors.pastelSky,
+        playColor: KhattyColors.pastelSkyStrong,
+        recommended: rec.target == ExerciseTarget.riverBridge,
+        title: l.t('River Bridge', 'جسر النهر'),
+        subtitle: l.t(
+          'Follow the glowing dot with steady hands',
+          'اتبع النقطة المضيئة بيد ثابتة',
+        ),
+        badge: l.t(
+          'Level $bridgeLevel / ${RiverBridgeLevelsPage.levels.length}',
+          'المستوى $bridgeLevel / ${RiverBridgeLevelsPage.levels.length}',
+        ),
+        illustration: SvgPicture.asset(
+          'assets/illustrations/game_river_bridge.svg',
+          fit: BoxFit.contain,
+        ),
+        onTap: () => push(const RiverBridgeLevelsPage()),
+      ),
+      _ActivityCard(
+        key: const Key('hub-card-star-constellation'),
+        background: KhattyColors.pastelLavender,
+        playColor: KhattyColors.pastelLavenderStrong,
+        recommended: rec.target == ExerciseTarget.starConstellation,
+        title: l.t('Star Constellation', 'نجوم السماء'),
+        subtitle: l.t(
+          'Place glowing dots right on the stars',
+          'ضع النقاط المضيئة على النجوم',
+        ),
+        badge: l.t(
+          'Level $starLevel / ${StarConstellationLevelsPage.levels.length}',
+          'المستوى $starLevel / ${StarConstellationLevelsPage.levels.length}',
+        ),
+        illustration: SvgPicture.asset(
+          'assets/illustrations/game_star_constellation.svg',
+          fit: BoxFit.contain,
+        ),
+        onTap: () => push(const StarConstellationLevelsPage()),
+      ),
+      _ActivityCard(
+        key: const Key('hub-card-listen-choose'),
+        background: const Color(0xFFFFEDF5),
+        playColor: const Color(0xFFE04F8A),
+        title: l.t('Listen & Pop', 'استمع وافقع'),
+        subtitle: l.t(
+          'Hear a sound and pop the matching balloon',
+          'اسمع الصوت وافقع البالون الصحيح',
+        ),
+        badge: l.t(
+          'Level $listenLevel / ${ListenChooseLevelsPage.levels.length}',
+          'المستوى $listenLevel / ${ListenChooseLevelsPage.levels.length}',
+        ),
+        illustration: const _ListenIllustration(),
+        onTap: () => push(const ListenChooseLevelsPage()),
+      ),
+      _ActivityCard(
+        key: const Key('hub-card-maze-runner'),
+        background: const Color(0xFFE6F6EC),
+        playColor: KhattyColors.success,
+        title: l.t("Qalloum's Maze", 'متاهة قلّوم'),
+        subtitle: l.t(
+          'Steer through winding paths to the star',
+          'قد قلّوم عبر المتاهة حتى النجمة الذهبية',
+        ),
+        badge: l.t(
+          'Level $mazeLevel / ${MazeRunnerLevelsPage.levels.length}',
+          'المستوى $mazeLevel / ${MazeRunnerLevelsPage.levels.length}',
+        ),
+        illustration: const _MazeIllustration(),
+        onTap: () => push(const MazeRunnerLevelsPage()),
+      ),
+      _ActivityCard(
+        key: const Key('hub-card-pinch-it'),
+        background: KhattyColors.starSoft,
+        playColor: KhattyColors.amber,
+        title: l.t('Pinch It', 'اقرصها'),
+        subtitle: l.t(
+          'Touch your thumb to the matching finger',
+          'المس إبهامك بالإصبع المطابق للّون',
+        ),
+        badge: bestPinch == null
+            ? l.t('Hand warm-up', 'إحماء الأصابع')
+            : l.t('Best: $bestPinch', 'الأفضل: $bestPinch'),
+        illustration: const Padding(
+          padding: EdgeInsets.all(4),
+          child: HandPicture(),
+        ),
+        onTap: () => openFingerGame(context, ref),
+      ),
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -109,87 +222,10 @@ class GamesHubPage extends ConsumerWidget {
                         ),
                 ),
                 const SizedBox(height: 16),
-                _ActivityCard(
-                  key: const Key('hub-card-river-bridge'),
-                  background: KhattyColors.pastelSky,
-                  playColor: KhattyColors.pastelSkyStrong,
-                  recommended: rec.target == ExerciseTarget.riverBridge,
-                  title: l.t('River Bridge', 'جسر النهر'),
-                  subtitle: l.t(
-                    'Follow the glowing dot with steady hands',
-                    'اتبع النقطة المضيئة بيد ثابتة',
-                  ),
-                  badge: bridgePlays == 0
-                      ? l.t('3 bridges', '٣ جسور')
-                      : l.t(
-                          '$bridgePlays ${bridgePlays == 1 ? 'play' : 'plays'}',
-                          '$bridgePlays محاولات',
-                        ),
-                  illustration: SvgPicture.asset(
-                    'assets/illustrations/game_river_bridge.svg',
-                    fit: BoxFit.contain,
-                  ),
-                  onTap: () => push(const RiverBridgePage()),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-star-constellation'),
-                  background: KhattyColors.pastelLavender,
-                  playColor: KhattyColors.pastelLavenderStrong,
-                  recommended: rec.target == ExerciseTarget.starConstellation,
-                  title: l.t('Star Constellation', 'نجوم السماء'),
-                  subtitle: l.t(
-                    'Place glowing dots right on the stars',
-                    'ضع النقاط المضيئة على النجوم',
-                  ),
-                  badge: starPlays == 0
-                      ? l.t('3 skies', '٣ لوحات')
-                      : l.t(
-                          '$starPlays ${starPlays == 1 ? 'play' : 'plays'}',
-                          '$starPlays محاولات',
-                        ),
-                  illustration: SvgPicture.asset(
-                    'assets/illustrations/game_star_constellation.svg',
-                    fit: BoxFit.contain,
-                  ),
-                  onTap: () => push(const StarConstellationPage()),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-pinch-it'),
-                  background: KhattyColors.starSoft,
-                  playColor: KhattyColors.amber,
-                  title: l.t('Pinch It', 'اقرصها'),
-                  subtitle: l.t(
-                    'Touch your thumb to the matching finger',
-                    'المس إبهامك بالإصبع المطابق للّون',
-                  ),
-                  badge: bestPinch == null
-                      ? l.t('Hand warm-up', 'إحماء الأصابع')
-                      : l.t('Best: $bestPinch', 'الأفضل: $bestPinch'),
-                  illustration: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: HandPicture(),
-                  ),
-                  onTap: () => openFingerGame(context, ref),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-writing'),
-                  background: KhattyColors.pastelMint,
-                  playColor: KhattyColors.pastelMintStrong,
-                  recommended: rec.target == ExerciseTarget.writingAdventure,
-                  title: l.t('Writing Adventure', 'مغامرة الكتابة'),
-                  subtitle: l.t(
-                    'Write with Qalloum and climb levels',
-                    'اكتب مع قلّوم وتقدّم في المستويات',
-                  ),
-                  badge: l.t('Level ${level.id}', 'المستوى ${level.id}'),
-                  illustration: _WritingIllustration(
-                    sampleLetter: lang.isArabic ? 'أ' : 'a',
-                  ),
-                  onTap: () => push(const JourneyPage()),
-                ),
+                for (var i = 0; i < cards.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  cards[i],
+                ],
               ],
             ),
           ),
@@ -462,3 +498,167 @@ class _WritingIllustration extends StatelessWidget {
     icon: Icons.auto_awesome_rounded,
   ),
 };
+
+class _MazeIllustration extends StatelessWidget {
+  const _MazeIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: KhattyColors.surfaceCard,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: CustomPaint(painter: _MiniMazeIconPainter()),
+    );
+  }
+}
+
+class _MiniMazeIconPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = [
+      Offset(size.width * 0.22, size.height * 0.72),
+      Offset(size.width * 0.22, size.height * 0.30),
+      Offset(size.width * 0.56, size.height * 0.30),
+      Offset(size.width * 0.56, size.height * 0.70),
+      Offset(size.width * 0.80, size.height * 0.70),
+    ];
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = KhattyColors.pastelMintStrong
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = KhattyColors.canvasPaper
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(pts.first, 5, Paint()..color = KhattyColors.success);
+    canvas.drawCircle(pts.last, 6, Paint()..color = KhattyColors.star);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ListenIllustration extends StatelessWidget {
+  const _ListenIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(painter: _MiniBalloonIconPainter());
+  }
+}
+
+class _MiniBalloonIconPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Back sky-blue balloon (slightly smaller, right).
+    _drawBalloon(
+      canvas,
+      Rect.fromLTWH(
+        size.width * 0.44,
+        size.height * 0.14,
+        size.width * 0.42,
+        size.height * 0.56,
+      ),
+      const Color(0xFF38BDF8),
+      const Color(0xFF0284C7),
+      size.height * 0.94,
+    );
+
+    // Front coral-pink balloon (bigger, left) with a crisp sound icon feel.
+    final front = Rect.fromLTWH(
+      size.width * 0.10,
+      size.height * 0.06,
+      size.width * 0.50,
+      size.height * 0.64,
+    );
+    _drawBalloon(
+      canvas,
+      front,
+      const Color(0xFFFF6B8B),
+      const Color(0xFFD93B62),
+      size.height * 0.96,
+    );
+
+    // Little golden sparkle star beside the balloons.
+    canvas.drawCircle(
+      Offset(size.width * 0.86, size.height * 0.16),
+      4,
+      Paint()..color = KhattyColors.star,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.10, size.height * 0.78),
+      3,
+      Paint()..color = KhattyColors.star,
+    );
+  }
+
+  void _drawBalloon(
+    Canvas canvas,
+    Rect oval,
+    Color body,
+    Color rim,
+    double stringBottom,
+  ) {
+    final cx = oval.center.dx;
+    final stringPath = Path()
+      ..moveTo(cx, oval.bottom + 3)
+      ..quadraticBezierTo(
+        cx + 5,
+        (oval.bottom + stringBottom) / 2,
+        cx - 2,
+        stringBottom,
+      );
+    canvas.drawPath(
+      stringPath,
+      Paint()
+        ..color = KhattyColors.childInk.withValues(alpha: 0.3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+    final knot = Path()
+      ..moveTo(cx, oval.bottom - 1)
+      ..lineTo(cx - 4, oval.bottom + 5)
+      ..lineTo(cx + 4, oval.bottom + 5)
+      ..close();
+    canvas.drawPath(knot, Paint()..color = rim);
+    canvas.drawOval(
+      oval,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.35, -0.35),
+          radius: 0.95,
+          colors: [Color.lerp(body, Colors.white, 0.38)!, body, rim],
+          stops: const [0.0, 0.65, 1.0],
+        ).createShader(oval),
+    );
+    canvas.drawOval(
+      Rect.fromLTWH(
+        oval.left + oval.width * 0.20,
+        oval.top + oval.height * 0.16,
+        oval.width * 0.18,
+        oval.height * 0.22,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.45),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

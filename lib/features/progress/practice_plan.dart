@@ -212,10 +212,10 @@ ExerciseRecommendation recommendExercise(
   var lastStarConstellationIdx = -1;
   for (var i = h.attempts.length - 1; i >= 0; i--) {
     final a = h.attempts[i];
-    if (lastRiverBridgeIdx == -1 && a.letter == _riverBridgeId) {
+    if (lastRiverBridgeIdx == -1 && a.letter.startsWith(_riverBridgeId)) {
       lastRiverBridgeIdx = i;
     } else if (lastStarConstellationIdx == -1 &&
-        a.letter == _starConstellationId) {
+        a.letter.startsWith(_starConstellationId)) {
       lastStarConstellationIdx = i;
     }
     if (!letterIds.contains(a.letter) && !wordIds.contains(a.letter)) continue;
