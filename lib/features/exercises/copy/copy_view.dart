@@ -39,7 +39,7 @@ class CopyView extends StatefulWidget {
 
   /// Width / height of the model and of each writing box. They share the
   /// same guide lines and scale, so the model shows the right size too.
-  static const aspect = 0.9;
+  static const aspect = 1.2;
 
   @override
   State<CopyView> createState() => _CopyViewState();
@@ -196,26 +196,39 @@ class _CopyViewState extends State<CopyView> {
   Widget _header(bool wide) {
     final text = Theme.of(context).textTheme;
     final l = context.l10n;
-    final message = Text(
-      _message(l),
-      key: const Key('copy-message'),
-      style: text.titleMedium,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+    final message = Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: _finished ? KhattyColors.successSoft : KhattyColors.primarySoft,
+        borderRadius: BorderRadius.circular(KhattyRadii.card),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            _finished ? Icons.celebration_outlined : Icons.edit_outlined,
+            color: _finished ? KhattyColors.success : KhattyColors.childInk,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _message(l),
+              key: const Key('copy-message'),
+              style: text.titleMedium?.copyWith(
+                color: _finished ? KhattyColors.success : KhattyColors.childInk,
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
     if (!wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: message,
-            ),
-          ),
-          _scoreSlot(),
-        ],
+        children: [message, const SizedBox(height: 8), _scoreSlot()],
       );
     }
     return Row(
@@ -234,7 +247,6 @@ class _CopyViewState extends State<CopyView> {
   /// of the latest box (which can grow when its details are opened).
   Widget _scoreSlot() {
     final latest = _latest;
-    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: _scoreSlotHeight,
       child: latest != null
@@ -252,7 +264,7 @@ class _CopyViewState extends State<CopyView> {
                     const SizedBox(width: 16),
                     Icon(
                       Icons.star_border_rounded,
-                      color: scheme.outline,
+                      color: KhattyColors.star.withValues(alpha: 0.75),
                       size: 32,
                     ),
                     const SizedBox(width: 12),
@@ -262,7 +274,10 @@ class _CopyViewState extends State<CopyView> {
                           'Check your writing to earn stars',
                           'تحقّق من كتابتك لتحصل على النجوم',
                         ),
-                        style: TextStyle(color: scheme.outline),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: KhattyColors.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -273,7 +288,7 @@ class _CopyViewState extends State<CopyView> {
   }
 
   static const _scoreSlotHeight = ScoreCard.height + 8;
-  static const _labelH = 22.0;
+  static const _labelH = 28.0;
 
   /// The model and box [i], the same size, as big as fits: side by side or
   /// one above the other, whichever gives bigger boxes.
@@ -299,7 +314,7 @@ class _CopyViewState extends State<CopyView> {
           width: w,
           label: l.t('Look', 'النموذج'),
           child: Card(
-            color: KhattyColors.childPaper,
+            color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(KhattyRadii.canvas),
@@ -317,6 +332,7 @@ class _CopyViewState extends State<CopyView> {
         );
         final writing = _panel(
           width: w,
+          accent: !_finished,
           label: _finished
               ? l.t(
                   'Box ${i + 1} of ${widget.attempts}',
@@ -375,6 +391,7 @@ class _CopyViewState extends State<CopyView> {
     required double width,
     required String label,
     required Widget child,
+    bool accent = false,
   }) => SizedBox(
     width: width,
     child: Column(
@@ -382,11 +399,22 @@ class _CopyViewState extends State<CopyView> {
       children: [
         SizedBox(
           height: _labelH,
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: accent
+                      ? Theme.of(context).colorScheme.primary
+                      : KhattyColors.textMuted,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
         SizedBox(width: width, height: width / CopyView.aspect, child: child),
@@ -397,14 +425,14 @@ class _CopyViewState extends State<CopyView> {
   /// Stars for every attempt so far; the current box is outlined.
   Widget _strip() {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
       children: [
         for (var i = 0; i < widget.attempts; i++)
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: i == _active
                   ? KhattyColors.primarySoft
@@ -425,7 +453,12 @@ class _CopyViewState extends State<CopyView> {
               children: [
                 Text(
                   '${i + 1} ',
-                  style: Theme.of(context).textTheme.labelMedium,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: i == _active
+                        ? scheme.primary
+                        : KhattyColors.childInk,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 for (var k = 1; k <= 3; k++)
                   Icon(
@@ -433,7 +466,7 @@ class _CopyViewState extends State<CopyView> {
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
                     color: _scores[i] == null
-                        ? KhattyColors.surfaceBorder
+                        ? KhattyColors.textMuted.withValues(alpha: 0.45)
                         : KhattyColors.star,
                     size: 16,
                   ),

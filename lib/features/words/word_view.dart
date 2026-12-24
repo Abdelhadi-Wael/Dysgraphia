@@ -141,26 +141,40 @@ class _WordViewState extends State<WordView> {
   }
 
   Widget _header(bool wide) {
-    final message = Text(
-      _message(context.l10n),
-      key: const Key('word-message'),
-      style: Theme.of(context).textTheme.titleMedium,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+    final done = _score?.stars == 3;
+    final message = Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: done ? KhattyColors.successSoft : KhattyColors.primarySoft,
+        borderRadius: BorderRadius.circular(KhattyRadii.card),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            done ? Icons.celebration_outlined : Icons.edit_outlined,
+            color: done ? KhattyColors.success : KhattyColors.childInk,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _message(context.l10n),
+              key: const Key('word-message'),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: done ? KhattyColors.success : KhattyColors.childInk,
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
     if (!wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: message,
-            ),
-          ),
-          _scoreSlot(),
-        ],
+        children: [message, const SizedBox(height: 8), _scoreSlot()],
       );
     }
     return Row(
@@ -176,7 +190,6 @@ class _WordViewState extends State<WordView> {
 
   /// Always the same height, so the boxes never move.
   Widget _scoreSlot() {
-    final scheme = Theme.of(context).colorScheme;
     final s = _score;
     return SizedBox(
       height: ScoreCard.height + 8,
@@ -189,7 +202,7 @@ class _WordViewState extends State<WordView> {
                   const SizedBox(width: 16),
                   Icon(
                     Icons.star_border_rounded,
-                    color: scheme.outline,
+                    color: KhattyColors.star.withValues(alpha: 0.75),
                     size: 32,
                   ),
                   const SizedBox(width: 12),
@@ -199,7 +212,10 @@ class _WordViewState extends State<WordView> {
                         'Check your writing to earn stars',
                         'تحقّق من كتابتك لتحصل على النجوم',
                       ),
-                      style: TextStyle(color: scheme.outline),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: KhattyColors.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -208,7 +224,7 @@ class _WordViewState extends State<WordView> {
     );
   }
 
-  static const _labelH = 22.0;
+  static const _labelH = 28.0;
 
   /// Model and writing box, the same size, side by side or stacked:
   /// whichever makes them bigger.
@@ -237,7 +253,7 @@ class _WordViewState extends State<WordView> {
           h,
           l.t('Look', 'النموذج'),
           Card(
-            color: KhattyColors.childPaper,
+            color: KhattyColors.canvasPaper,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(KhattyRadii.canvas),
@@ -307,11 +323,20 @@ class _WordViewState extends State<WordView> {
       children: [
         SizedBox(
           height: _labelH,
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: KhattyColors.textMuted,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
         SizedBox(width: w, height: h, child: child),
