@@ -77,11 +77,25 @@ class _TemplatePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final g = GuideGeometry(size);
+    // Shrink the writing band vertically when a wide template (e.g. a word on
+    // a portrait screen) would overflow horizontally, and centre it.
+    const horizontalMargin = 0.5;
+    final maxUnit = size.width / (template.width + horizontalMargin);
+    final boxHeight = math.min(
+      size.height,
+      GuideGeometry.heightForUnit(maxUnit),
+    );
+    final boxSize = Size(size.width, boxHeight);
+    final topOffset = (size.height - boxHeight) / 2;
+
+    canvas.save();
+    canvas.translate(0, topOffset);
+
+    final g = GuideGeometry(boxSize);
     final unit = g.unit;
     paintGuideLines(
       canvas,
-      size,
+      boxSize,
       g,
       guideColor: guide,
       zoneColor: zone,
@@ -114,7 +128,10 @@ class _TemplatePainter extends CustomPainter {
         pen = tip;
       }
     }
-    if (!showHints) return;
+    if (!showHints) {
+      canvas.restore();
+      return;
+    }
 
     // Numbered start dots on top, each appearing when its stroke starts.
     final r = math.max(7.0, unit * 0.07);
@@ -149,6 +166,8 @@ class _TemplatePainter extends CustomPainter {
           ..strokeWidth = 2,
       );
     }
+
+    canvas.restore();
   }
 
   /// Draws the first [fraction] of [s] (by length); returns where it ends.
