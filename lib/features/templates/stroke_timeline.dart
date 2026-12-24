@@ -45,4 +45,19 @@ class StrokeTimeline {
 
   /// Whether stroke [i] has started (its start dot should be visible).
   bool started(int i, double seconds) => seconds >= _spans[i].$1;
+
+  /// When [seconds] falls in the pause between stroke `i - 1` and stroke `i`,
+  /// returns `(from: i - 1, to: i, t: 0..1)`; otherwise null.
+  ({int from, int to, double t})? pauseAt(double seconds) {
+    for (var i = 1; i < _spans.length; i++) {
+      final prevEnd = _spans[i - 1].$2;
+      final nextStart = _spans[i].$1;
+      if (seconds >= prevEnd && seconds < nextStart) {
+        final span = nextStart - prevEnd;
+        final t = span <= 0 ? 1.0 : (seconds - prevEnd) / span;
+        return (from: i - 1, to: i, t: t);
+      }
+    }
+    return null;
+  }
 }
