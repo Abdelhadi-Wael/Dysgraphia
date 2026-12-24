@@ -155,4 +155,147 @@ void main() {
     expect(streakDays(h, today: DateTime(2026, 11, 18, 20)), 1);
     expect(todayActivityCount(h, today: DateTime(2026, 11, 18, 20)), 1);
   });
+
+  group('recommendExercise', () {
+    Attempt scored(String id, Map<String, Object?> score, {int stars = 2}) =>
+        Attempt(
+          letter: id,
+          kind: id.startsWith('word-') ? PracticeKind.word : PracticeKind.copy,
+          stars: stars,
+          overall: stars / 3,
+          score: score,
+          drawing: Drawing([
+            Stroke(const [StrokePoint(0, 0)]),
+          ]),
+        );
+
+    test('highlights Writing Adventure when there is no history', () {
+      final rec = recommendExercise(History.empty);
+      expect(rec.target, ExerciseTarget.writingAdventure);
+      expect(rec.focus, SkillFocus.newPractice);
+    });
+
+    test('highlights River Bridge when movement is weakest', () {
+      final rec = recommendExercise(
+        h([
+          scored('d', {
+            'looks': 0.9,
+            'size': 0.85,
+            'position': 0.8,
+            'movement': 0.35,
+          }, stars: 1),
+        ]),
+      );
+      expect(rec.target, ExerciseTarget.riverBridge);
+      expect(rec.focus, SkillFocus.steadyHands);
+    });
+
+    test('highlights Star Constellation when baseline is weakest', () {
+      final rec = recommendExercise(
+        h([
+          scored('g', {
+            'looks': 0.9,
+            'size': 0.85,
+            'position': 0.3,
+            'movement': 0.9,
+          }, stars: 1),
+        ]),
+      );
+      expect(rec.target, ExerciseTarget.starConstellation);
+      expect(rec.focus, SkillFocus.baseline);
+    });
+
+    test('highlights Writing Adventure when shape or size is weakest', () {
+      final shapeRec = recommendExercise(
+        h([
+          scored('d', {
+            'looks': 0.3,
+            'size': 0.8,
+            'position': 0.8,
+            'movement': 0.9,
+          }, stars: 1),
+        ]),
+      );
+      expect(shapeRec.target, ExerciseTarget.writingAdventure);
+      expect(shapeRec.focus, SkillFocus.letterShape);
+      expect(shapeRec.itemId, 'd');
+
+      final sizeRec = recommendExercise(
+        h([
+          scored('g', {
+            'looks': 0.85,
+            'size': 0.35,
+            'position': 0.8,
+            'movement': 0.9,
+          }, stars: 1),
+        ]),
+      );
+      expect(sizeRec.target, ExerciseTarget.writingAdventure);
+      expect(sizeRec.focus, SkillFocus.letterSize);
+      expect(sizeRec.itemId, 'g');
+    });
+
+    test('highlights Writing Adventure when spacing is weakest', () {
+      final rec = recommendExercise(
+        h([
+          scored('word-dog', {
+            'looks': 0.85,
+            'size': 0.85,
+            'baseline': 0.85,
+            'spacing': 0.3,
+          }, stars: 1),
+        ]),
+      );
+      expect(rec.target, ExerciseTarget.writingAdventure);
+      expect(rec.focus, SkillFocus.wordSpacing);
+      expect(rec.itemId, 'word-dog');
+    });
+
+    test('highlights Writing Adventure when all skills are already strong', () {
+      final rec = recommendExercise(
+        h([
+          scored('a', {
+            'looks': 0.95,
+            'size': 0.9,
+            'position': 0.92,
+            'movement': 0.9,
+          }, stars: 3),
+        ]),
+      );
+      expect(rec.target, ExerciseTarget.writingAdventure);
+      expect(rec.focus, SkillFocus.newPractice);
+    });
+
+    test('rotates from motor game to Writing Adventure after playing the picked game', () {
+      final afterRiver = recommendExercise(
+        h([
+          scored('d', {
+            'looks': 0.9,
+            'size': 0.85,
+            'position': 0.8,
+            'movement': 0.35,
+          }, stars: 1),
+          a('game-river-bridge', 3),
+        ]),
+      );
+      expect(afterRiver.target, ExerciseTarget.writingAdventure);
+      expect(afterRiver.focus, SkillFocus.steadyHands);
+      expect(afterRiver.itemId, 'd');
+
+      final afterStars = recommendExercise(
+        h([
+          scored('g', {
+            'looks': 0.9,
+            'size': 0.85,
+            'position': 0.3,
+            'movement': 0.9,
+          }, stars: 1),
+          a('game-star-constellation', 3),
+        ]),
+      );
+      expect(afterStars.target, ExerciseTarget.writingAdventure);
+      expect(afterStars.focus, SkillFocus.baseline);
+      expect(afterStars.itemId, 'g');
+    });
+  });
 }

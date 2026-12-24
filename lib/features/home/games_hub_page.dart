@@ -15,7 +15,6 @@ import '../journey/journey.dart';
 import '../journey/journey_page.dart';
 import '../letters/letters_page.dart';
 import '../progress/practice_plan.dart';
-import '../words/word_hub_page.dart';
 import '../words/word_templates.dart';
 
 /// Child Mode home tab matching Figma `S-13_GamesHub_Mobile`:
@@ -36,9 +35,6 @@ class GamesHubPage extends ConsumerWidget {
     final l = context.l10n;
     final current = currentChallenge(h, language: lang);
     final level = current?.level ?? journeyLevelsFor(lang).last;
-    final copiedCount = bestStars(h, language: lang).length;
-    final totalLetters = letterCountFor(lang);
-    final wordsDone = bestStarsFor(h, practiceWordsFor(lang).keys).length;
     final bridgePlays = h.attempts
         .where((a) => a.letter == RiverBridgePage.gameId)
         .length;
@@ -52,6 +48,9 @@ class GamesHubPage extends ConsumerWidget {
     void push(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
+
+    final rec = recommendExercise(h, language: lang);
+    final banner = _bannerCopy(rec, l);
 
     return Scaffold(
       body: SafeArea(
@@ -68,20 +67,53 @@ class GamesHubPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 KhattyHeroBanner(
-                  title: l.t('What shall we play today?', 'ماذا نلعب اليوم؟'),
-                  subtitle: l.t(
-                    'Pick an activity and start the adventure with Qalloum.',
-                    'اختر لعبة وابدأ المغامرة مع قلّوم.',
-                  ),
+                  key: const Key('hub-recommendation-banner'),
+                  title: banner.title,
+                  subtitle: banner.subtitle,
                   pose: QalloumPose.wave,
                   mascotHeight: 102,
                   background: KhattyColors.pastelPeach,
+                  footer: banner.focus == null
+                      ? null
+                      : Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: KhattyColors.surfaceCard,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  banner.icon,
+                                  size: 15,
+                                  color: KhattyColors.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  banner.focus!,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: KhattyColors.childInk,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 16),
                 _ActivityCard(
                   key: const Key('hub-card-river-bridge'),
                   background: KhattyColors.pastelSky,
                   playColor: KhattyColors.pastelSkyStrong,
+                  recommended: rec.target == ExerciseTarget.riverBridge,
                   title: l.t('River Bridge', 'جسر النهر'),
                   subtitle: l.t(
                     'Follow the glowing dot with steady hands',
@@ -104,6 +136,7 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-star-constellation'),
                   background: KhattyColors.pastelLavender,
                   playColor: KhattyColors.pastelLavenderStrong,
+                  recommended: rec.target == ExerciseTarget.starConstellation,
                   title: l.t('Star Constellation', 'نجوم السماء'),
                   subtitle: l.t(
                     'Place glowing dots right on the stars',
@@ -145,6 +178,7 @@ class GamesHubPage extends ConsumerWidget {
                   key: const Key('hub-card-writing'),
                   background: KhattyColors.pastelMint,
                   playColor: KhattyColors.pastelMintStrong,
+                  recommended: rec.target == ExerciseTarget.writingAdventure,
                   title: l.t('Writing Adventure', 'مغامرة الكتابة'),
                   subtitle: l.t(
                     'Write with Qalloum and climb levels',
@@ -155,45 +189,6 @@ class GamesHubPage extends ConsumerWidget {
                     sampleLetter: lang.isArabic ? 'أ' : 'a',
                   ),
                   onTap: () => push(const JourneyPage()),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-letters'),
-                  background: KhattyColors.pastelPeach,
-                  playColor: KhattyColors.amber,
-                  title: l.t('Letters & Warm-ups', 'الحروف والإحماء'),
-                  subtitle: l.t(
-                    'Trace shapes and letters step by step',
-                    'تتبّع الأشكال والحروف خطوة بخطوة',
-                  ),
-                  badge: l.t(
-                    '$copiedCount of $totalLetters letters',
-                    '$copiedCount من $totalLetters حرفاً',
-                  ),
-                  illustration: SvgPicture.asset(
-                    'assets/illustrations/game_writing.svg',
-                    fit: BoxFit.contain,
-                  ),
-                  onTap: () => push(const LettersPage()),
-                ),
-                const SizedBox(height: 14),
-                _ActivityCard(
-                  key: const Key('hub-card-words'),
-                  background: KhattyColors.childSky,
-                  playColor: KhattyColors.primary,
-                  title: l.t('Word Builder', 'بناء الكلمات'),
-                  subtitle: l.t(
-                    'Write short words and earn stars',
-                    'اكتب كلمات قصيرة واجمع النجوم',
-                  ),
-                  badge: wordsDone == 0
-                      ? l.t('Level 1', 'المستوى ١')
-                      : l.t('$wordsDone words done', '$wordsDone كلمات'),
-                  illustration: SvgPicture.asset(
-                    'assets/illustrations/game_new_adventure.svg',
-                    fit: BoxFit.contain,
-                  ),
-                  onTap: () => push(const WordHubPage()),
                 ),
               ],
             ),
@@ -214,6 +209,7 @@ class _ActivityCard extends StatelessWidget {
     required this.badge,
     required this.illustration,
     required this.onTap,
+    this.recommended = false,
   });
 
   final Color background;
@@ -223,12 +219,15 @@ class _ActivityCard extends StatelessWidget {
   final String badge;
   final Widget illustration;
   final VoidCallback onTap;
+  final bool recommended;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l = context.l10n;
     return KhattyPastelCard(
       background: background,
+      borderColor: recommended ? playColor : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       onTap: onTap,
       child: Row(
@@ -254,10 +253,46 @@ class _ActivityCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                KhattyPillBadge(
-                  label: badge,
-                  background: KhattyColors.surfaceCard,
-                  foreground: KhattyColors.childInk,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (recommended)
+                      Container(
+                        key: const Key('hub-recommended-badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: playColor,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l.t("Qalloum's Pick", 'اختيار قلّوم'),
+                              style: text.labelSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    KhattyPillBadge(
+                      label: badge,
+                      background: KhattyColors.surfaceCard,
+                      foreground: KhattyColors.childInk,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -347,3 +382,83 @@ class _WritingIllustration extends StatelessWidget {
     );
   }
 }
+
+({String title, String subtitle, String? focus, IconData icon}) _bannerCopy(
+  ExerciseRecommendation rec,
+  L10n l,
+) => switch (rec.focus) {
+  SkillFocus.steadyHands => (
+    title: rec.target == ExerciseTarget.writingAdventure
+        ? l.t('Nice warm-up! Ready to write?', 'إحماء رائع! جاهز للكتابة؟')
+        : l.t("Let's work on steady hands!", "هيّا ندرّب يدنا على الثبات!"),
+    subtitle: rec.target == ExerciseTarget.writingAdventure
+        ? l.t(
+            "Use those steady hands in Writing Adventure below.",
+            "استخدم ثبات يدك الآن في مغامرة الكتابة بالأسفل.",
+          )
+        : l.t(
+            "Try River Bridge below to practice smooth, controlled strokes.",
+            "جرّب جسر النهر بالأسفل لتدريب حركة يدك بسلاسة.",
+          ),
+    focus: l.t("Working on: Steady hands", "نعمل على: ثبات اليد"),
+    icon: Icons.waves_rounded,
+  ),
+  SkillFocus.baseline => (
+    title: rec.target == ExerciseTarget.writingAdventure
+        ? l.t('Great aiming! Ready to write?', 'دقّة رائعة! جاهز للكتابة؟')
+        : l.t("Let's land right on the line!", "هيّا نجعل الحروف على السطر!"),
+    subtitle: rec.target == ExerciseTarget.writingAdventure
+        ? l.t(
+            "Now practice sitting your letters right on the line in Writing Adventure.",
+            "تدرّب الآن على إجلاس الحروف على السطر في مغامرة الكتابة.",
+          )
+        : l.t(
+            "Try Star Constellation below to build spot-on line control.",
+            "جرّب نجوم السماء بالأسفل لضبط موضع الحروف على السطر.",
+          ),
+    focus: l.t(
+      "Working on: Sitting on the line",
+      "نعمل على: الكتابة على السطر",
+    ),
+    icon: Icons.my_location_rounded,
+  ),
+  SkillFocus.letterShape => (
+    title: l.t("Let's sharpen your letter shapes!", "هيّا نتقن أشكال الحروف!"),
+    subtitle: l.t(
+      "Open Writing Adventure below to trace and copy step by step.",
+      "افتح مغامرة الكتابة بالأسفل لتتبّع الحروف وكتابتها خطوة بخطوة.",
+    ),
+    focus: l.t("Working on: Letter shapes", "نعمل على: شكل الحروف"),
+    icon: Icons.draw_outlined,
+  ),
+  SkillFocus.letterSize => (
+    title: l.t("Let's practice letter size!", "هيّا نضبط حجم الحروف!"),
+    subtitle: l.t(
+      "Open Writing Adventure below to keep every letter just the right height.",
+      "افتح مغامرة الكتابة بالأسفل لضبط ارتفاع الحروف بين السطور.",
+    ),
+    focus: l.t("Working on: Letter size", "نعمل على: حجم الحروف"),
+    icon: Icons.straighten_rounded,
+  ),
+  SkillFocus.wordSpacing => (
+    title: l.t(
+      "Let's practice neat spaces!",
+      "هيّا نرتّب المسافات بين الحروف!",
+    ),
+    subtitle: l.t(
+      "Try \"${wordTemplateFor(rec.itemId!).word}\" and more in Writing Adventure below.",
+      "تدرّب على المسافات المتناسقة في مغامرة الكتابة بالأسفل.",
+    ),
+    focus: l.t("Working on: Word spacing", "نعمل على: المسافات في الكلمات"),
+    icon: Icons.space_bar_rounded,
+  ),
+  SkillFocus.newPractice => (
+    title: l.t("What shall we play today?", "ماذا نلعب اليوم؟"),
+    subtitle: l.t(
+      "Pick Writing Adventure below or any game to start with Qalloum.",
+      "اختر مغامرة الكتابة بالأسفل أو أي لعبة لتبدأ مع قلّوم.",
+    ),
+    focus: null,
+    icon: Icons.auto_awesome_rounded,
+  ),
+};
