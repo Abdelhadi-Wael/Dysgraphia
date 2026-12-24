@@ -11,10 +11,10 @@ class AiScreeningResult {
     required this.meanVelocity,
     required this.smoothness,
     required this.midStrokeStops,
-    required this.formation,
-    required this.size,
-    required this.baseline,
-    required this.movement,
+    required this.fineMotor,
+    required this.visualMotor,
+    required this.spatial,
+    required this.fluency,
     required this.weakestDomain,
   });
 
@@ -26,13 +26,13 @@ class AiScreeningResult {
   final double smoothness;
   final int midStrokeStops;
 
-  /// Domain scores (0.0 .. 1.0) for the parent skill breakdown bars.
-  final double formation;
-  final double size;
-  final double baseline;
-  final double movement;
+  /// Clinical/developmental domain scores (0.0 .. 1.0).
+  final double fineMotor;
+  final double visualMotor;
+  final double spatial;
+  final double fluency;
 
-  /// Weakest domain below 0.75 (`formation`, `size`, `baseline`, `movement`,
+  /// Weakest domain below 0.75 (`fine_motor`, `visual_motor`, `spatial`,
   /// `fluency`), or `null` when all domains are strong.
   final String? weakestDomain;
 }
@@ -133,16 +133,26 @@ class AiScreeningClient {
     final avgMov = movements.isEmpty ? 0.75 : _mean(movements);
     final avgSmooth = strokeSmoothness.isEmpty ? 0.75 : _mean(strokeSmoothness);
 
-    final quality =
-        0.35 * avgLooks + 0.20 * avgSize + 0.20 * avgPos + 0.25 * avgMov;
     final stopPenalty = math.min(
       0.15,
       (midStrokeStops / attempts.length) * 0.15,
     );
-    final health = (0.65 * quality + 0.35 * avgSmooth - stopPenalty).clamp(
-      0.0,
-      1.0,
-    );
+    final meanVel = totalDownSec > 0 ? totalPath / totalDownSec : 0.0;
+    // Pace score: comfortable tablet writing ~0.8..4.5 u/s scores 1.0,
+    // very hesitant (<0.3 u/s) falls toward 0.
+    final paceScore = (meanVel / 0.8).clamp(0.0, 1.0);
+
+    final fineMotor = (avgSmooth - stopPenalty).clamp(0.0, 1.0);
+    final visualMotor = (0.60 * avgLooks + 0.40 * avgMov).clamp(0.0, 1.0);
+    final spatial = (0.50 * avgSize + 0.50 * avgPos).clamp(0.0, 1.0);
+    final fluency = (0.55 * avgSmooth + 0.45 * paceScore).clamp(0.0, 1.0);
+
+    final health =
+        (0.30 * fineMotor +
+                0.30 * visualMotor +
+                0.25 * spatial +
+                0.15 * fluency)
+            .clamp(0.0, 1.0);
     final risk = (1.0 - health).clamp(0.0, 1.0);
 
     final level = risk < _lowCutoff
@@ -151,22 +161,18 @@ class AiScreeningClient {
         ? 'moderate'
         : 'high';
 
-    final domains = <(double, String, String)>[
-      (avgLooks, 'formation', 'low_shape'),
-      (avgSize, 'size', 'low_size'),
-      (avgPos, 'baseline', 'low_baseline'),
-      (avgMov, 'movement', 'low_movement'),
-      (avgSmooth, 'fluency', 'low_smoothness'),
+    final domains = <(double, String)>[
+      (fineMotor, 'fine_motor'),
+      (visualMotor, 'visual_motor'),
+      (spatial, 'spatial'),
+      (fluency, 'fluency'),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
 
     final factors = <String>[];
-    for (final (score, _, key) in domains) {
+    for (final (score, key) in domains) {
       if (score < 0.72 && factors.length < 3) {
-        factors.add(key);
+        factors.add('low_$key');
       }
-    }
-    if (midStrokeStops >= 3 && factors.length < 3) {
-      factors.add('high_mid_stops');
     }
 
     final weakest = domains.first.$1 < 0.75 ? domains.first.$2 : null;
@@ -175,15 +181,13 @@ class AiScreeningClient {
       riskScore: double.parse(risk.toStringAsFixed(2)),
       riskLevel: level,
       topFactors: factors,
-      meanVelocity: totalDownSec > 0
-          ? double.parse((totalPath / totalDownSec).toStringAsFixed(2))
-          : 0.0,
+      meanVelocity: double.parse(meanVel.toStringAsFixed(2)),
       smoothness: double.parse(avgSmooth.toStringAsFixed(2)),
       midStrokeStops: midStrokeStops,
-      formation: avgLooks,
-      size: avgSize,
-      baseline: avgPos,
-      movement: avgMov,
+      fineMotor: fineMotor,
+      visualMotor: visualMotor,
+      spatial: spatial,
+      fluency: fluency,
       weakestDomain: weakest,
     );
   }

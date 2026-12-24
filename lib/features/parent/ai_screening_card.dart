@@ -21,35 +21,30 @@ class AiScreeningCard extends StatelessWidget {
 
   (String, String) _nextStepFor(String? weakest) {
     switch (weakest) {
-      case 'formation':
+      case 'fine_motor':
         return (
-          'Focus on letter shapes — try 5 minutes of guided Tracing before copying.',
-          'ركّز على شكل الحروف — جرّب ٥ دقائق من التتبّع الموجّه قبل النسخ.',
+          'Build fine motor control — warm up with River Bridge or Star Constellation games before writing.',
+          'طوّر التحكم الحركي الدقيق — ابدأ بألعاب جسر النهر أو كوكبة النجوم قبل الكتابة.',
         );
-      case 'size':
+      case 'visual_motor':
         return (
-          'Work on even letter sizes — practise slow Letter Copy using the midline guide.',
-          'اعمل على تناسق حجم الحروف — تدرّب على نسخ الحروف باستخدام خط المنتصف.',
+          'Strengthen visual-motor integration — watch the stroke animation together and practise guided Tracing.',
+          'عزّز التآزر البصري الحركي — شاهدا حركة الحرف معاً وتدرّبا على التتبّع الموجّه.',
         );
-      case 'baseline':
+      case 'spatial':
         return (
-          'Focus on baseline alignment — encourage sitting each letter right on the bottom line.',
-          'ركّز على الثبات على السطر — شجّع الطفل على وضع كل حرف فوق السطر مباشرة.',
-        );
-      case 'movement':
-        return (
-          'Practise stroke order & direction — watch the stroke animation together before tracing.',
-          'تدرّب على ترتيب واتجاه الجرات — شاهدا حركة الحرف معاً قبل البدء بالتتبّع.',
+          'Practise spatial awareness — focus on keeping letters even in size and sitting right on the baseline.',
+          'تدرّب على الوعي المكاني — ركّز على تناسق حجم الحروف وثباتها فوق السطر.',
         );
       case 'fluency':
         return (
-          'Build smooth hand control — warm up with River Bridge or Star Constellation games.',
-          'طوّر سلاسة حركة اليد — ابدأ بالإحماء عبر ألعاب جسر النهر أو كوكبة النجوم.',
+          'Build writing fluency — try short, relaxed Letter Copy and Word sessions to encourage a steady pace.',
+          'طوّر طلاقة الكتابة — جرّب جلسات قصيرة ومريحة لنسخ الحروف والكلمات بإيقاع ثابت.',
         );
       default:
         return (
-          'Great motor control across all areas — ready to build fluency with short Words!',
-          'تحكّم حركي رائع في جميع المجالات — جاهز الآن للتدرّب على الكلمات القصيرة!',
+          'Strong motor control across all domains — ready to build fluency with short Words!',
+          'تحكّم حركي ممتاز في جميع المجالات — جاهز الآن للتدرّب على الكلمات القصيرة!',
         );
     }
   }
@@ -225,25 +220,25 @@ class AiScreeningCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          // 4 Domain Skill Bars
+          // 4 Clinical / Developmental Domain Bars
           _SkillBar(
-            label: l.t('Letter Formation', 'تشكيل الحروف'),
-            value: res.formation,
+            label: l.t('Fine Motor Control', 'التحكّم الحركي الدقيق'),
+            value: res.fineMotor,
           ),
           const SizedBox(height: 8),
           _SkillBar(
-            label: l.t('Size Consistency', 'تناسق الحجم'),
-            value: res.size,
+            label: l.t('Visual-Motor Integration', 'التآزر البصري الحركي'),
+            value: res.visualMotor,
           ),
           const SizedBox(height: 8),
           _SkillBar(
-            label: l.t('Baseline Alignment', 'الثبات على السطر'),
-            value: res.baseline,
+            label: l.t('Spatial Awareness', 'الوعي المكاني'),
+            value: res.spatial,
           ),
           const SizedBox(height: 8),
           _SkillBar(
-            label: l.t('Motor Fluency', 'سلاسة الحركة'),
-            value: res.smoothness,
+            label: l.t('Writing Fluency', 'طلاقة الكتابة'),
+            value: res.fluency,
           ),
           const SizedBox(height: 14),
           // Recommended Next Step banner (ScribbleSense-inspired)
