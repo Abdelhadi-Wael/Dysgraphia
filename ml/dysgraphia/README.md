@@ -1,34 +1,28 @@
 # Dysgraphia Screening Model
 
-A machine learning model that screens for dysgraphia from the way a child writes,
-not what is written. It takes one handwriting recording and returns a probability
-from 0.0 to 1.0.
+Screens for dysgraphia from the way a child writes, not what is written.
+Input is the app's JSON (`docs/stroke-format.md`, `dysgraphia-drawing` or
+`dysgraphia-assessment`, version 1). Output is a probability from 0.0 to 1.0.
 
 ## How it works
-- Reads pen position, time, pressure and pen status (pen tilt and angle are ignored).
-- Extracts motor features: speed, acceleration, jerk (shakiness), pauses,
-  in-air time and pressure.
-- Classifies them with logistic regression, selected using nested cross-validation.
-
-Trained on raw Wacom tablet recordings (`.svc`) from 120 children
-(57 dysgraphic, 63 typical). It expects input in the same format and units.
+- Coordinates are divided by the median stroke height, and strokes are resampled to 100 Hz.
+- Features: speed, acceleration, jerk, pauses and gaps between strokes.
+- Hover (in-air) movement and pressure are not used.
+- The `shapes` task and skipped tasks are left out.
+- At least 20 strokes over 20 seconds are needed, otherwise it raises an error.
 
 ## Usage
     pip install -r requirements.txt
-    python predict.py recording.svc
+    python predict.py recording.json
 
-Input: the first line is the number of points, then one point per line:
-`x y time_ms pen_status azimuth altitude pressure`
+From code: `from predict import predict_proba`, then `predict_proba(parsed_json)`.
 
-## Results (nested cross-validation)
-| Accuracy | F1 | ROC-AUC | Sensitivity | Specificity |
-|---|---|---|---|---|
-| 0.787 | 0.760 | 0.839 | 0.712 | 0.854 |
+Retrain: `python train.py dataSciRep_public.zip data2_SciRep_pub.xlsx`
 
-A screening aid, not a diagnosis.
+## Results (nested cross-validation, 120 children)
+| Accuracy | F1 | ROC-AUC |
+|---|---|---|
+| 0.717 | 0.686 | 0.813 |
 
-## Files
-- `predict.py`: scores a recording
-- `dysgraphia_model.joblib`: trained model
-- `dysgraphia_colab.ipynb`: training code
-- `metrics_features.csv`: evaluation scores
+These were measured on Wacom tablet recordings, not on recordings from the app,
+so accuracy on app users is unknown. A screening aid, not a diagnosis.
