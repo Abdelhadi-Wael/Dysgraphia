@@ -276,10 +276,22 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('hub-card-listen-choose')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-card-maze-runner')),
+      200,
+    );
     expect(find.byKey(const Key('hub-card-maze-runner')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-card-pinch-it')),
+      200,
+    );
     expect(find.byKey(const Key('hub-card-pinch-it')), findsOneWidget);
     expect(find.byKey(const Key('hub-card-letters')), findsNothing);
     expect(find.byKey(const Key('hub-card-words')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-recommended-badge')),
+      -200,
+    );
     expect(find.byKey(const Key('hub-recommended-badge')), findsOneWidget);
   });
 

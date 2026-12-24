@@ -313,11 +313,15 @@ class _ActivityCard extends StatelessWidget {
                               color: Colors.white,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              l.t("Qalloum's Pick", 'اختيار قلّوم'),
-                              style: text.labelSmall?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                l.t("Qalloum's Pick", 'اختيار قلّوم'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.labelSmall?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
