@@ -143,7 +143,8 @@ class _WordViewState extends State<WordView> {
   Widget _header(bool wide) {
     final done = _score?.stars == 3;
     final message = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: done ? KhattyColors.successSoft : KhattyColors.primarySoft,
         borderRadius: BorderRadius.circular(KhattyRadii.card),

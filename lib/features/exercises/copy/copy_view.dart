@@ -197,7 +197,8 @@ class _CopyViewState extends State<CopyView> {
     final text = Theme.of(context).textTheme;
     final l = context.l10n;
     final message = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: _finished ? KhattyColors.successSoft : KhattyColors.primarySoft,
         borderRadius: BorderRadius.circular(KhattyRadii.card),
@@ -424,14 +425,14 @@ class _CopyViewState extends State<CopyView> {
   /// Stars for every attempt so far; the current box is outlined.
   Widget _strip() {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
       children: [
         for (var i = 0; i < widget.attempts; i++)
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: i == _active
                   ? KhattyColors.primarySoft
@@ -452,7 +453,7 @@ class _CopyViewState extends State<CopyView> {
               children: [
                 Text(
                   '${i + 1} ',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: i == _active
                         ? scheme.primary
                         : KhattyColors.childInk,
@@ -467,7 +468,7 @@ class _CopyViewState extends State<CopyView> {
                     color: _scores[i] == null
                         ? KhattyColors.textMuted.withValues(alpha: 0.45)
                         : KhattyColors.star,
-                    size: 18,
+                    size: 16,
                   ),
               ],
             ),
