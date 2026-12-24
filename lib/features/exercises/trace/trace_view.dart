@@ -44,10 +44,10 @@ class TraceView extends StatefulWidget {
 
   /// The template centred in the writing box, in canvas line units.
   static Drawing shapeFor(LetterTemplate t) {
-    // Box width in line units for this aspect (see GuideGeometry).
-    final unitsPerHeight = 0.8 / 1.5;
-    final widthUnits = aspect / unitsPerHeight - 0.25;
-    return t.drawing.shifted((widthUnits - t.width) / 2, 0);
+    // Total box width in line units for this aspect (see GuideGeometry).
+    // Subtract originX (0.25) so toPixels() lands dead centre horizontally.
+    final totalWidthUnits = aspect / (0.8 / 1.5);
+    return t.drawing.shifted((totalWidthUnits - t.width) / 2 - 0.25, 0);
   }
 
   @override
