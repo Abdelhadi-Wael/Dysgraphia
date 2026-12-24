@@ -6,14 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/i18n/l10n.dart';
+import '../../core/models/history.dart';
 import '../../core/models/profile.dart';
 import '../../core/state/app_data.dart';
 import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/khatty_chrome.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../export/drawing_exporter.dart';
-import '../profiles/profile_avatar.dart';
-import '../progress/progress_page.dart';
+import 'ai_screening_card.dart';
 import 'handwriting_summary.dart';
 import 'report_pdf.dart';
 
@@ -201,332 +201,118 @@ class ParentResultsPage extends ConsumerWidget {
     final h = data.history;
     final l = context.l10n;
     final summary = HandwritingSummary.fromHistory(h, language: p.language);
-    final onTrack = summary.onTrack;
     final text = Theme.of(context).textTheme;
 
-    final lastDate = h.attempts.isNotEmpty
-        ? l.t(
-            'Last practice: ${l.formatWhen(h.attempts.last.at)}',
-            'آخر تمرين: ${l.formatWhen(h.attempts.last.at)}',
-          )
-        : l.t('No sessions yet', 'لا توجد جلسات بعد');
+    // Learning Analytics KPI calculations
+    final avgAccuracy = h.attempts.isEmpty
+        ? 0.0
+        : h.attempts.map((a) => a.overall).reduce((a, b) => a + b) /
+              h.attempts.length;
+    var totalPracticeMs = 0;
+    var traceCount = 0;
+    var copyCount = 0;
+    var wordCount = 0;
+    var gameCount = 0;
+    var traceSec = 0.0;
+    var copySec = 0.0;
+    var wordSec = 0.0;
+    var gameSec = 0.0;
+    for (final a in h.attempts) {
+      var durSec = 0.0;
+      if (a.drawing.strokes.isNotEmpty) {
+        final first = a.drawing.strokes.first.points;
+        final last = a.drawing.strokes.last.points;
+        if (first.isNotEmpty && last.isNotEmpty) {
+          final ms = math.max(0, last.last.t - first.first.t);
+          totalPracticeMs += ms;
+          durSec = ms / 1000.0;
+        }
+      }
+      switch (a.kind) {
+        case PracticeKind.trace:
+          traceCount++;
+          traceSec += durSec;
+        case PracticeKind.copy:
+          copyCount++;
+          copySec += durSec;
+        case PracticeKind.word:
+          wordCount++;
+          wordSec += durSec;
+        case PracticeKind.game:
+          gameCount++;
+          gameSec += durSec;
+      }
+    }
+    final totalSec = totalPracticeMs ~/ 1000;
+    final mins = totalSec ~/ 60;
+    final secs = totalSec % 60;
+    final timeLabel = mins > 0 ? '${mins}m ${secs}s' : '${secs}s';
+    final completionPct = summary.totalLetters == 0
+        ? 0
+        : ((summary.lettersPractised / summary.totalLetters) * 100).round();
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                KhattyParentHeader(
-                  title: l.t("${p.name}'s Results", 'نتائج ${p.name}'),
-                  onSwitchToChild: onSwitchToChild,
-                ),
-                const SizedBox(height: 16),
-                // Summary card
-                KhattyPastelCard(
-                  background: KhattyColors.surfaceCard,
-                  borderColor: KhattyColors.surfaceBorder,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 680;
+
+            final kpiTiles = [
+              _AnalyticsKpiTile(
+                icon: Icons.workspace_premium_outlined,
+                accent: const Color(0xFFE11D48),
+                value: '${(avgAccuracy * 100).round()}%',
+                label: l.t('Average Accuracy', 'متوسط الدقّة'),
+              ),
+              _AnalyticsKpiTile(
+                icon: Icons.schedule_rounded,
+                accent: const Color(0xFF6366F1),
+                value: timeLabel,
+                label: l.t('Total Time', 'إجمالي الوقت'),
+              ),
+              _AnalyticsKpiTile(
+                icon: Icons.layers_outlined,
+                accent: const Color(0xFF10B981),
+                value: '${h.attempts.length}',
+                label: l.t('Exercises Done', 'التمارين المنجزة'),
+              ),
+              _AnalyticsKpiTile(
+                icon: Icons.trending_up_rounded,
+                accent: KhattyColors.primary,
+                value: '$completionPct%',
+                label: l.t('Completion Rate', 'نسبة الإنجاز'),
+              ),
+            ];
+
+            final activitiesCard = KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          ProfileAvatar(avatar: p.avatar, size: 52),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.name,
-                                  style: text.titleMedium?.copyWith(
-                                    color: KhattyColors.childInk,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  lastDate,
-                                  style: text.bodySmall?.copyWith(
-                                    color: KhattyColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          KhattyPillBadge(
-                            label: onTrack
-                                ? l.t('On track', 'على المسار الصحيح')
-                                : l.t('Building', 'قيد التطوّر'),
-                            icon: onTrack
-                                ? Icons.check_circle_outline_rounded
-                                : Icons.warning_amber_rounded,
-                            background: onTrack
-                                ? KhattyColors.riskMildSoft
-                                : KhattyColors.riskModerateSoft,
-                            foreground: onTrack
-                                ? KhattyColors.riskMild
-                                : KhattyColors.riskModerate,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        summary.lettersPractised == 0
-                            ? l.t(
-                                'Complete a few letter exercises or games to see personalized progress insights here.',
-                                'أكمل بعض تمارين الحروف أو الألعاب لتظهر هنا مؤشرات التقدّم.',
-                              )
-                            : onTrack
-                            ? l.t(
-                                '${p.name} is making steady progress across ${summary.lettersPractised} letters with an average of ${summary.avgStars.toStringAsFixed(1)} stars.',
-                                'يحرز ${p.name} تقدّماً ثابتاً عبر ${summary.lettersPractised} حرفاً بمتوسط ${summary.avgStars.toStringAsFixed(1)} نجوم.',
-                              )
-                            : l.t(
-                                'We noticed a few letters that could use extra practice. Short daily sessions with Qalloum will help build confidence.',
-                                'لاحظنا بعض الحروف التي تحتاج لمزيد من التمرين. جلسات يومية قصيرة مع قلّوم ستبني الثقة.',
-                              ),
-                        style: text.bodyLarge?.copyWith(
-                          color: KhattyColors.childInk,
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE4E6),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.pie_chart_outline_rounded,
+                          color: Color(0xFFE11D48),
+                          size: 19,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      KhattyPillBadge(
-                        label: l.t(
-                          'Practice indicator, not a medical diagnosis',
-                          'مؤشر تعليمي للتمرين وليس تشخيصاً طبياً',
-                        ),
-                        icon: Icons.info_outline_rounded,
-                        background: KhattyColors.riskModerateSoft,
-                        foreground: KhattyColors.riskModerate,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Metric rows card
-                KhattyPastelCard(
-                  background: KhattyColors.surfaceCard,
-                  borderColor: KhattyColors.surfaceBorder,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Column(
-                    children: [
-                      _MetricRow(
-                        icon: Icons.auto_graph_rounded,
-                        title: l.t('Letter accuracy', 'دقّة الحروف'),
-                        subtitle: summary.lettersPractised == 0
-                            ? l.t('No letters copied yet', 'لم تُنسخ حروف بعد')
-                            : l.t(
-                                '${summary.lettersPractised} of ${summary.totalLetters} letters · ${summary.avgStars.toStringAsFixed(1)} avg stars',
-                                '${summary.lettersPractised} من ${summary.totalLetters} حرفاً · متوسط ${summary.avgStars.toStringAsFixed(1)} نجوم',
-                              ),
-                        good: summary.avgStars >= 2.2,
-                      ),
-                      const SizedBox(height: 14),
-                      _MetricRow(
-                        icon: Icons.timeline_rounded,
-                        title: l.t(
-                          'Practice consistency',
-                          'الانتظام في التمرين',
-                        ),
-                        subtitle: summary.streak > 0
-                            ? l.t(
-                                '${summary.streak}-day active streak',
-                                'سلسلة نشطة لـ ${summary.streak} أيام',
-                              )
-                            : l.t('Try 5 minutes a day', 'جرّب ٥ دقائق يومياً'),
-                        good: summary.streak >= 3,
-                      ),
-                      const SizedBox(height: 14),
-                      _MetricRow(
-                        icon: Icons.spellcheck_rounded,
-                        title: l.t('Words practised', 'الكلمات المتدرّب عليها'),
-                        subtitle: summary.wordsPractised == 0
-                            ? l.t('No words written yet', 'لم تُكتب كلمات بعد')
-                            : l.t(
-                                '${summary.wordsPractised} of ${summary.totalWords} words',
-                                '${summary.wordsPractised} من ${summary.totalWords} كلمة',
-                              ),
-                        good: summary.wordsPractised >= 3,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Radar chart card
-                KhattyPastelCard(
-                  background: KhattyColors.surfaceCard,
-                  borderColor: KhattyColors.surfaceBorder,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l.t('Overall picture', 'الصورة العامة'),
-                              style: text.titleLarge?.copyWith(
-                                color: KhattyColors.childInk,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const ProgressPage(),
-                              ),
-                            ),
-                            child: Text(
-                              l.t('Full breakdown', 'التفاصيل الكاملة'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 230,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CustomPaint(
-                              key: const Key('parent-radar-chart'),
-                              size: Size.infinite,
-                              painter: _RadarChartPainter(
-                                labels: HandwritingSummary.radarLabelsFor(
-                                  l.language,
-                                ),
-                                values: summary.radarValues,
-                                hasData: summary.hasData,
-                              ),
-                            ),
-                            if (!summary.hasData)
-                              Container(
-                                key: const Key('radar-empty-note'),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: KhattyColors.surfaceCard.withValues(
-                                    alpha: 0.92,
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: KhattyColors.surfaceBorder,
-                                  ),
-                                ),
-                                child: Text(
-                                  l.t(
-                                    'No practice data yet',
-                                    'لا توجد بيانات تمرين بعد',
-                                  ),
-                                  style: text.labelLarge?.copyWith(
-                                    color: KhattyColors.textMuted,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Multi-session trend line card matching Figma P-01 scrolled
-                KhattyPastelCard(
-                  background: KhattyColors.surfaceCard,
-                  borderColor: KhattyColors.surfaceBorder,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.t('Progress over time', 'التقدّم عبر الأيام'),
-                        style: text.titleLarge?.copyWith(
-                          color: KhattyColors.childInk,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        summary.trend.length >= 2
-                            ? l.t(
-                                'Average handwriting indicator across recent practice days',
-                                'متوسط مؤشر الخط خلال أيام التمرين الأخيرة',
-                              )
-                            : l.t(
-                                'Practise on 2 or more days to see a multi-session trend',
-                                'تدرّب في يومين أو أكثر لمشاهدة منحنى التقدّم',
-                              ),
-                        style: text.bodySmall?.copyWith(
-                          color: KhattyColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 150,
-                        child: summary.trend.length >= 2
-                            ? CustomPaint(
-                                key: const Key('parent-trend-chart'),
-                                size: Size.infinite,
-                                painter: _TrendChartPainter(
-                                  points: summary.trend,
-                                ),
-                              )
-                            : Container(
-                                key: const Key('trend-empty-note'),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: KhattyColors.surfaceApp,
-                                  borderRadius: BorderRadius.circular(
-                                    KhattyRadii.card,
-                                  ),
-                                ),
-                                child: Text(
-                                  summary.trend.isEmpty
-                                      ? l.t(
-                                          'No sessions recorded yet',
-                                          'لم تُسجّل جلسات بعد',
-                                        )
-                                      : l.t(
-                                          '1 session day recorded — check back after your next day!',
-                                          'تم تسجيل يوم واحد — عد بعد تمرين اليوم التالي!',
-                                        ),
-                                  textAlign: TextAlign.center,
-                                  style: text.bodyMedium?.copyWith(
-                                    color: KhattyColors.textMuted,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                KhattyPastelCard(
-                  background: KhattyColors.primarySoft,
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.summarize_outlined,
-                        color: KhattyColors.primaryDark,
-                      ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              l.t(
-                                'Share progress report',
-                                'مشاركة تقرير التقدّم',
-                              ),
+                              l.t('My Activities', 'الأنشطة'),
                               style: text.titleSmall?.copyWith(
                                 color: KhattyColors.childInk,
                                 fontWeight: FontWeight.w700,
@@ -534,8 +320,8 @@ class ParentResultsPage extends ConsumerWidget {
                             ),
                             Text(
                               l.t(
-                                'Export PDF, save text, or share with teachers and therapists.',
-                                'صدّر PDF أو احفظ نصاً أو شاركه مع المعلمين والأخصائيين.',
+                                'Practice breakdown by type',
+                                'توزيع التمارين حسب النوع',
                               ),
                               style: text.bodySmall?.copyWith(
                                 color: KhattyColors.textMuted,
@@ -544,84 +330,732 @@ class ParentResultsPage extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        key: const Key('export-parent-report'),
-                        onPressed: () => _showReportDialog(context, p, summary),
-                        child: Text(l.t('Export', 'تصدير')),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 130,
+                    child: Center(
+                      child: SizedBox(
+                        width: 124,
+                        height: 124,
+                        child: CustomPaint(
+                          painter: _ActivityPiePainter(
+                            values: [
+                              traceCount.toDouble(),
+                              copyCount.toDouble(),
+                              wordCount.toDouble(),
+                              gameCount.toDouble(),
+                            ],
+                            colors: const [
+                              Color(0xFF3B82F6),
+                              Color(0xFF10B981),
+                              Color(0xFFF59E0B),
+                              Color(0xFFEC4899),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _ActivityLegendRow(
+                    color: const Color(0xFF3B82F6),
+                    label: l.t('Tracing', 'التتبّع'),
+                    count: traceCount,
+                    total: h.attempts.length,
+                  ),
+                  const SizedBox(height: 6),
+                  _ActivityLegendRow(
+                    color: const Color(0xFF10B981),
+                    label: l.t('Letter Copy', 'نسخ الحروف'),
+                    count: copyCount,
+                    total: h.attempts.length,
+                  ),
+                  const SizedBox(height: 6),
+                  _ActivityLegendRow(
+                    color: const Color(0xFFF59E0B),
+                    label: l.t('Words', 'الكلمات'),
+                    count: wordCount,
+                    total: h.attempts.length,
+                  ),
+                  const SizedBox(height: 6),
+                  _ActivityLegendRow(
+                    color: const Color(0xFFEC4899),
+                    label: l.t('Motor Games', 'الألعاب الحركية'),
+                    count: gameCount,
+                    total: h.attempts.length,
+                  ),
+                ],
+              ),
+            );
+
+            final radarCard = KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: KhattyColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.radar_rounded,
+                          color: KhattyColors.primary,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.t('Overall picture', 'الصورة العامة'),
+                            style: text.titleSmall?.copyWith(
+                              color: KhattyColors.childInk,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            l.t(
+                              'Shape, size, baseline, strokes & habit',
+                              'الشكل والحجم والسطر والخطوات والالتزام',
+                            ),
+                            style: text.bodySmall?.copyWith(
+                              color: KhattyColors.textMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 220,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CustomPaint(
+                          key: const Key('parent-radar-chart'),
+                          size: Size.infinite,
+                          painter: _RadarChartPainter(
+                            labels: HandwritingSummary.radarLabelsFor(
+                              l.language,
+                            ),
+                            values: summary.radarValues,
+                            hasData: summary.hasData,
+                          ),
+                        ),
+                        if (!summary.hasData)
+                          Container(
+                            key: const Key('radar-empty-note'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: KhattyColors.surfaceCard.withValues(
+                                alpha: 0.92,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: KhattyColors.surfaceBorder,
+                              ),
+                            ),
+                            child: Text(
+                              l.t(
+                                'No practice data yet',
+                                'لا توجد بيانات تمرين بعد',
+                              ),
+                              style: text.labelLarge?.copyWith(
+                                color: KhattyColors.textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            final practiceTimeCard = KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE4E6),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.bar_chart_rounded,
+                          color: Color(0xFFE11D48),
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.t('Practice Time', 'وقت التمرين'),
+                              style: text.titleSmall?.copyWith(
+                                color: KhattyColors.childInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              l.t(
+                                'Seconds spent on each activity',
+                                'الوقت المستغرق في كل نشاط',
+                              ),
+                              style: text.bodySmall?.copyWith(
+                                color: KhattyColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 195,
+                    child: CustomPaint(
+                      key: const Key('parent-practice-bar-chart'),
+                      size: Size.infinite,
+                      painter: _PracticeBarChartPainter(
+                        labels: [
+                          l.t('Tracing', 'تتبّع'),
+                          l.t('Copy', 'نسخ'),
+                          l.t('Words', 'كلمات'),
+                          l.t('Games', 'ألعاب'),
+                        ],
+                        values: [traceSec, copySec, wordSec, gameSec],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            final trendCard = KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: KhattyColors.pastelMint,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.show_chart_rounded,
+                          color: KhattyColors.pastelMintStrong,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.t('Progress Journey', 'رحلة التقدّم'),
+                              style: text.titleSmall?.copyWith(
+                                color: KhattyColors.childInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              summary.trend.length >= 2
+                                  ? l.t(
+                                      'Average indicator across recent days',
+                                      'متوسط المؤشر خلال الأيام الأخيرة',
+                                    )
+                                  : l.t(
+                                      'Practise on 2+ days to see a trend',
+                                      'تدرّب في يومين أو أكثر لمشاهدة المنحنى',
+                                    ),
+                              style: text.bodySmall?.copyWith(
+                                color: KhattyColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 150,
+                    child: summary.trend.length >= 2
+                        ? CustomPaint(
+                            key: const Key('parent-trend-chart'),
+                            size: Size.infinite,
+                            painter: _TrendChartPainter(points: summary.trend),
+                          )
+                        : Container(
+                            key: const Key('trend-empty-note'),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: KhattyColors.surfaceApp,
+                              borderRadius: BorderRadius.circular(
+                                KhattyRadii.card,
+                              ),
+                            ),
+                            child: Text(
+                              summary.trend.isEmpty
+                                  ? l.t(
+                                      'No sessions recorded yet',
+                                      'لم تُسجّل جلسات بعد',
+                                    )
+                                  : l.t(
+                                      '1 session day recorded — check back after your next day!',
+                                      'تم تسجيل يوم واحد — عد بعد تمرين اليوم التالي!',
+                                    ),
+                              textAlign: TextAlign.center,
+                              style: text.bodyMedium?.copyWith(
+                                color: KhattyColors.textMuted,
+                              ),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            );
+
+            final achievementsCard = KhattyPastelCard(
+              background: KhattyColors.surfaceCard,
+              borderColor: KhattyColors.surfaceBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: KhattyColors.starSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.emoji_events_outlined,
+                          color: KhattyColors.amber,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        l.t('Milestones', 'الإنجازات'),
+                        style: text.titleSmall?.copyWith(
+                          color: KhattyColors.childInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _AchievementTile(
+                    icon: Icons.star_rounded,
+                    iconColor: KhattyColors.amber,
+                    bg: const Color(0xFFFFF4D6),
+                    title: l.t(
+                      '${summary.totalStars} Stars Earned',
+                      '${summary.totalStars} نجمة مكتسبة',
+                    ),
+                    subtitle: l.t(
+                      '${summary.avgStars.toStringAsFixed(1)} avg stars per letter',
+                      'متوسط ${summary.avgStars.toStringAsFixed(1)} نجوم للحرف',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _AchievementTile(
+                    icon: Icons.local_fire_department_rounded,
+                    iconColor: const Color(0xFF0284C7),
+                    bg: const Color(0xFFE0F2FE),
+                    title: summary.streak > 0
+                        ? l.t(
+                            '${summary.streak}-Day Streak',
+                            'سلسلة ${summary.streak} أيام',
+                          )
+                        : l.t('First Step', 'الخطوة الأولى'),
+                    subtitle: summary.streak > 0
+                        ? l.t(
+                            'Keep the daily habit going!',
+                            'حافظ على التمرين اليومي!',
+                          )
+                        : l.t('Try 5 minutes a day', 'جرّب ٥ دقائق يومياً'),
+                  ),
+                  const SizedBox(height: 8),
+                  _AchievementTile(
+                    icon: Icons.spellcheck_rounded,
+                    iconColor: const Color(0xFF9333EA),
+                    bg: const Color(0xFFF3E8FF),
+                    title: l.t(
+                      '${summary.wordsPractised} Words Practised',
+                      '${summary.wordsPractised} كلمات متدرّب عليها',
+                    ),
+                    subtitle: l.t(
+                      '${summary.lettersPractised} of ${summary.totalLetters} letters',
+                      '${summary.lettersPractised} من ${summary.totalLetters} حرفاً',
+                    ),
+                  ),
+                ],
+              ),
+            );
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    KhattyParentHeader(
+                      title: l.t("${p.name}'s Results", 'نتائج ${p.name}'),
+                      onSwitchToChild: onSwitchToChild,
+                    ),
+                    const SizedBox(height: 14),
+                    // 4 KPI Tiles (4-across on wide, 2x2 on narrow)
+                    if (isWide)
+                      Row(
+                        children: [
+                          for (var i = 0; i < kpiTiles.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 12),
+                            Expanded(child: kpiTiles[i]),
+                          ],
+                        ],
+                      )
+                    else
+                      Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: kpiTiles[0]),
+                              const SizedBox(width: 10),
+                              Expanded(child: kpiTiles[1]),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(child: kpiTiles[2]),
+                              const SizedBox(width: 10),
+                              Expanded(child: kpiTiles[3]),
+                            ],
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 14),
+                    // AI Motor Screening Card (offline)
+                    AiScreeningCard(history: h),
+                    const SizedBox(height: 14),
+                    // Middle row: Practice Time Bar Chart + Activities Pie
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 6, child: practiceTimeCard),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 5, child: activitiesCard),
+                        ],
+                      )
+                    else ...[
+                      practiceTimeCard,
+                      const SizedBox(height: 14),
+                      activitiesCard,
+                    ],
+                    const SizedBox(height: 14),
+                    // Overall picture radar chart
+                    radarCard,
+                    const SizedBox(height: 14),
+                    // Bottom row: Progress Journey + Milestones
+                    if (isWide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 6, child: trendCard),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 5, child: achievementsCard),
+                        ],
+                      )
+                    else ...[
+                      trendCard,
+                      const SizedBox(height: 14),
+                      achievementsCard,
+                    ],
+                    const SizedBox(height: 14),
+                    KhattyPastelCard(
+                      background: KhattyColors.primarySoft,
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.summarize_outlined,
+                            color: KhattyColors.primaryDark,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l.t(
+                                    'Share progress report',
+                                    'مشاركة تقرير التقدّم',
+                                  ),
+                                  style: text.titleSmall?.copyWith(
+                                    color: KhattyColors.childInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  l.t(
+                                    'Export PDF, save text, or share with teachers and therapists.',
+                                    'صدّر PDF أو احفظ نصاً أو شاركه مع المعلمين والأخصائيين.',
+                                  ),
+                                  style: text.bodySmall?.copyWith(
+                                    color: KhattyColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            key: const Key('export-parent-report'),
+                            onPressed: () =>
+                                _showReportDialog(context, p, summary),
+                            child: Text(l.t('Export', 'تصدير')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({
+class _AnalyticsKpiTile extends StatelessWidget {
+  const _AnalyticsKpiTile({
     required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.good,
+    required this.accent,
+    required this.value,
+    required this.label,
   });
 
   final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool good;
+  final Color accent;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    return KhattyPastelCard(
+      background: KhattyColors.surfaceCard,
+      borderColor: KhattyColors.surfaceBorder,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: accent, size: 22),
+          const SizedBox(height: 12),
+          Text(
+            value,
+            style: text.headlineSmall?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodySmall?.copyWith(color: KhattyColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityLegendRow extends StatelessWidget {
+  const _ActivityLegendRow({
+    required this.color,
+    required this.label,
+    required this.count,
+    required this.total,
+  });
+
+  final Color color;
+  final String label;
+  final int count;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final pct = total == 0 ? 0.0 : (count / total) * 100.0;
     return Row(
       children: [
         Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: KhattyColors.primarySoft,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: KhattyColors.primary, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: text.titleSmall?.copyWith(
-                  color: KhattyColors.childInk,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: text.bodySmall?.copyWith(color: KhattyColors.textMuted),
-              ),
-            ],
-          ),
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        KhattyPillBadge(
-          label: good ? 'Good' : 'Needs practice',
-          background: good
-              ? KhattyColors.riskMildSoft
-              : KhattyColors.riskModerateSoft,
-          foreground: good ? KhattyColors.riskMild : KhattyColors.riskModerate,
+        Expanded(
+          child: Text(
+            label,
+            style: text.bodySmall?.copyWith(color: KhattyColors.childInk),
+          ),
+        ),
+        Text(
+          '${pct.toStringAsFixed(1)}%',
+          style: text.bodySmall?.copyWith(
+            color: KhattyColors.childInk,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
     );
   }
 }
 
-/// 5-axis radar chart matching Figma `P-01_ParentResults_Tab`.
+class _ActivityPiePainter extends CustomPainter {
+  const _ActivityPiePainter({required this.values, required this.colors});
+
+  final List<double> values;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<double>(0.0, (a, b) => a + b);
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    if (total <= 0) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()..color = KhattyColors.surfaceApp,
+      );
+      return;
+    }
+
+    var start = -math.pi / 2;
+    final border = Paint()
+      ..color = KhattyColors.surfaceCard
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] <= 0) continue;
+      final sweep = (values[i] / total) * 2 * math.pi;
+      canvas.drawArc(
+        rect,
+        start,
+        sweep,
+        true,
+        Paint()..color = colors[i % colors.length],
+      );
+      canvas.drawArc(rect, start, sweep, true, border);
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActivityPiePainter old) =>
+      old.values != values || old.colors != colors;
+}
+
+class _AchievementTile extends StatelessWidget {
+  const _AchievementTile({
+    required this.icon,
+    required this.iconColor,
+    required this.bg,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color bg;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: text.labelLarge?.copyWith(
+                    color: KhattyColors.childInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: text.bodySmall?.copyWith(
+                    color: KhattyColors.textMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RadarChartPainter extends CustomPainter {
   const _RadarChartPainter({
     required this.labels,
@@ -650,7 +1084,6 @@ class _RadarChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
-    // 4 concentric pentagons
     for (var ring = 1; ring <= 4; ring++) {
       final r = radius * (ring / 4);
       final path = Path();
@@ -666,12 +1099,10 @@ class _RadarChartPainter extends CustomPainter {
       canvas.drawPath(path, gridPaint);
     }
 
-    // Radial spokes
     for (var i = 0; i < n; i++) {
       canvas.drawLine(Offset(cx, cy), pointAt(i, radius), gridPaint);
     }
 
-    // Only draw the data polygon when real practice data exists.
     if (hasData) {
       final dataPath = Path();
       final pts = <Offset>[];
@@ -705,7 +1136,6 @@ class _RadarChartPainter extends CustomPainter {
       }
     }
 
-    // Axis labels
     for (var i = 0; i < n; i++) {
       final lp = pointAt(i, radius + 24);
       final tp = TextPainter(
@@ -727,6 +1157,85 @@ class _RadarChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RadarChartPainter old) =>
       old.values != values || old.hasData != hasData;
+}
+
+class _PracticeBarChartPainter extends CustomPainter {
+  const _PracticeBarChartPainter({required this.labels, required this.values});
+
+  final List<String> labels;
+  final List<double> values;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const leftPad = 34.0;
+    const bottomPad = 26.0;
+    const topPad = 12.0;
+    final chartW = size.width - leftPad - 8;
+    final chartH = size.height - bottomPad - topPad;
+    final maxVal = values.fold<double>(0.0, math.max);
+    final ceilVal = maxVal <= 0 ? 60.0 : (maxVal * 1.15);
+
+    final gridPaint = Paint()
+      ..color = KhattyColors.surfaceBorder
+      ..strokeWidth = 1;
+
+    for (var step = 0; step <= 3; step++) {
+      final frac = step / 3;
+      final y = topPad + chartH * (1 - frac);
+      canvas.drawLine(
+        Offset(leftPad, y),
+        Offset(leftPad + chartW, y),
+        gridPaint,
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '${(ceilVal * frac).round()}s',
+          style: const TextStyle(
+            fontFamily: KhattyTheme.fontFamily,
+            fontSize: 10,
+            color: KhattyColors.textMuted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(leftPad - tp.width - 6, y - tp.height / 2));
+    }
+
+    final n = values.length;
+    final slotW = chartW / n;
+    final barW = math.min(36.0, slotW * 0.52);
+    final barPaint = Paint()..color = const Color(0xFF10B981);
+
+    for (var i = 0; i < n; i++) {
+      final cx = leftPad + slotW * (i + 0.5);
+      final h = (values[i] / ceilVal).clamp(0.0, 1.0) * chartH;
+      if (h > 1) {
+        final rect = RRect.fromRectAndCorners(
+          Rect.fromLTWH(cx - barW / 2, topPad + chartH - h, barW, h),
+          topLeft: const Radius.circular(6),
+          topRight: const Radius.circular(6),
+        );
+        canvas.drawRRect(rect, barPaint);
+      }
+
+      final tp = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: const TextStyle(
+            fontFamily: KhattyTheme.fontFamily,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: KhattyColors.textMuted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(cx - tp.width / 2, topPad + chartH + 8));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PracticeBarChartPainter old) => old.values != values;
 }
 
 /// Multi-session handwriting trend line chart matching Figma `P-01` scrolled.

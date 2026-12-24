@@ -116,6 +116,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('radar-empty-note')),
+        200,
+      );
       expect(find.byKey(const Key('radar-empty-note')), findsOneWidget);
 
       await tester.scrollUntilVisible(
