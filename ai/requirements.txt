@@ -1,0 +1,3 @@
+-r ../ml/dysgraphia/requirements.txt
+fastapi
+uvicorn
