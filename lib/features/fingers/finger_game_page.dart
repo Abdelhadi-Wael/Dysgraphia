@@ -11,6 +11,7 @@ import '../../core/theme/khatty_theme.dart';
 import '../../core/widgets/fit_or_scroll.dart';
 import '../../core/widgets/khatty_components.dart';
 import '../../core/widgets/khatty_mascot.dart';
+import '../games/game_levels_page.dart';
 import 'finger_game.dart';
 import 'hand_frame.dart';
 import 'hand_source.dart';
@@ -211,7 +212,46 @@ class _FingerGamePageState extends State<FingerGamePage>
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('Pinch It', 'اقرصها'))),
+      appBar: AppBar(
+        title: Text(l.t('Pinch It', 'اقرصها')),
+        actions: [
+          IconButton(
+            key: const Key('game-benefits-button'),
+            tooltip: l.t('Benefits of this game', 'فوائد هذه اللعبة'),
+            icon: const Icon(Icons.info_outline_rounded),
+            onPressed: () => showGameBenefitsSheet(
+              context,
+              title: l.t('Pinch It', 'اقرصها'),
+              accentColor: KhattyColors.amber,
+              bannerBackground: KhattyColors.starSoft,
+              benefits: const [
+                GameBenefit(
+                  icon: Icons.back_hand_outlined,
+                  titleEn: 'Finger Isolation',
+                  titleAr: 'عزل الأصابع',
+                  detailEn: 'Trains each finger to move independently for a tripod grip.',
+                  detailAr:
+                      'يدرّب كل إصبع على الحركة المنفصلة لمسكة القلم الصحيحة.',
+                ),
+                GameBenefit(
+                  icon: Icons.fitness_center_rounded,
+                  titleEn: 'Hand Strength',
+                  titleAr: 'قوّة اليد',
+                  detailEn: 'Pinching warms up hand muscles and reduces writing fatigue.',
+                  detailAr: 'يحمّي عضلات اليد ويقلّل التعب أثناء الكتابة.',
+                ),
+                GameBenefit(
+                  icon: Icons.bolt_rounded,
+                  titleEn: 'Reaction & Rhythm',
+                  titleAr: 'سرعة الاستجابة',
+                  detailEn: 'Builds smooth timing between visual cues and finger taps.',
+                  detailAr: 'يقوّي التوافق السريع بين الإشارات البصرية وحركة الأصابع.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(pagePadding(context)),

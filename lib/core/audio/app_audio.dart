@@ -23,7 +23,9 @@ enum Sfx {
 /// devices or settings; they just ask, and the app decides.
 abstract class AppAudio {
   /// Reads [text] aloud, replacing anything still being said.
-  Future<void> say(String text);
+  /// Set [force] to true for audio-driven games (e.g. Listen & Pop) that
+  /// require speech even when general read-aloud is turned off.
+  Future<void> say(String text, {bool force = false});
   Future<void> play(Sfx sfx);
   Future<void> stop();
 }
@@ -33,7 +35,7 @@ class SilentAudio implements AppAudio {
   const SilentAudio();
 
   @override
-  Future<void> say(String text) async {}
+  Future<void> say(String text, {bool force = false}) async {}
   @override
   Future<void> play(Sfx sfx) async {}
   @override
@@ -89,8 +91,8 @@ class DeviceAudio implements AppAudio {
   }
 
   @override
-  Future<void> say(String text) async {
-    if (!speech || !_hasSpeech) return;
+  Future<void> say(String text, {bool force = false}) async {
+    if ((!speech && !force) || !_hasSpeech) return;
     try {
       final tts = await _speaker();
       await tts.stop();

@@ -263,26 +263,36 @@ void main() {
     expect(find.text('My Profile'), findsWidgets);
   });
 
-  testWidgets('Word Builder card opens the word hub and starts a word', (
+  testWidgets('Games Hub shows the 6 activity cards and Qalloum pick badge', (
     tester,
   ) async {
     final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
     await _launch(tester, store);
 
+    expect(find.byKey(const Key('hub-card-writing')), findsOneWidget);
+    expect(find.byKey(const Key('hub-card-river-bridge')), findsOneWidget);
+    expect(
+      find.byKey(const Key('hub-card-star-constellation')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('hub-card-listen-choose')), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('hub-card-words')),
+      find.byKey(const Key('hub-card-maze-runner')),
       200,
     );
-    await tester.ensureVisible(find.byKey(const Key('hub-card-words')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('hub-card-words')));
-    await tester.pumpAndSettle();
-    expect(find.text('Build short words'), findsOneWidget);
-    expect(find.byKey(const Key('word-hub-tile-go')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('word-hub-continue')));
-    await tester.pumpAndSettle();
-    expect(find.text('Word: go'), findsOneWidget);
+    expect(find.byKey(const Key('hub-card-maze-runner')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-card-pinch-it')),
+      200,
+    );
+    expect(find.byKey(const Key('hub-card-pinch-it')), findsOneWidget);
+    expect(find.byKey(const Key('hub-card-letters')), findsNothing);
+    expect(find.byKey(const Key('hub-card-words')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('hub-recommended-badge')),
+      -200,
+    );
+    expect(find.byKey(const Key('hub-recommended-badge')), findsOneWidget);
   });
 
   testWidgets('Privacy & data lets a parent reset practice history', (
@@ -464,44 +474,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.profiles.map((p) => p.name), ['Sami']);
     expect(find.text("Who's practising?"), findsOneWidget);
-  });
-
-  testWidgets('warm-ups from Practise are saved but are not letters', (
-    tester,
-  ) async {
-    final store = MemoryStore()..profiles = [Profile.create(name: 'Sami')];
-    await _launch(tester, store);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('hub-card-letters')),
-      200,
-    );
-    await tester.ensureVisible(find.byKey(const Key('hub-card-letters')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('hub-card-letters')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('letter-tile-warmup-circle')), findsOneWidget);
-    expect(find.byKey(const Key('letter-tile-a')), findsOneWidget);
-
-    await tester.tap(find.text('Do them all'));
-    await tester.pumpAndSettle();
-    expect(find.text('Lines down'), findsOneWidget);
-    await tester.tap(find.text('Copy'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Look at the shape, then draw it in box 1'),
-      findsOneWidget,
-    );
-    await _copy(tester, 'warmup-down', 3);
-    expect(find.text('Next: Lines across'), findsOneWidget);
-
-    final h = store.histories[store.profiles.single.id]!;
-    expect(h.attempts.map((a) => a.letter).toSet(), {'warmup-down'});
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await _openJourney(tester);
-    expect(_textOf(tester, 'journey-stars'), '0');
   });
 }

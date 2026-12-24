@@ -210,8 +210,9 @@ void main() {
 
         await pumpAr(const MainShell());
         expect(find.text('ماذا نلعب اليوم؟'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('0 من 28 حرفاً'), 200);
-        expect(find.text('0 من 28 حرفاً'), findsOneWidget);
+        expect(find.text('مغامرة الكتابة'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('متاهة قلّوم'), 200);
+        expect(find.text('متاهة قلّوم'), findsOneWidget);
 
         await pumpAr(const LettersPage());
         await tester.scrollUntilVisible(
